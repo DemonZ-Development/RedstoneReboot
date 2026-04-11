@@ -1,73 +1,114 @@
-# RedstoneReboot — PaperMC Hangar Page
+# RedstoneReboot — Hangar Project Description
 
-<!-- Category: Admin Tools -->
-<!-- Supported Platforms: Paper, Folia -->
+<!-- Paper/Folia-focused marketplace copy -->
 
 <div align="center">
 
 ![RedstoneReboot](https://raw.githubusercontent.com/sdemonzdevelopment-spec/RedstoneReboot/main/assets/banner.png)
 
+# ⚡ RedstoneReboot
+
+**The Most Advanced Multi-Platform Minecraft Server Restart Engine**
+
+<br/>
+
 </div>
 
-## ⚡ RedstoneReboot — Advanced Multi-Platform Server Restart Engine
+---
 
-The most advanced, production-grade restart management system ever built for Minecraft servers. Trusted by networks running hundreds of players.
+## 🔥 Why RedstoneReboot?
+
+RedstoneReboot is a restart-management plugin for modern Bukkit-based servers, with dedicated support for both standard Paper-style schedulers and **Folia's region-threaded model**.
+
+If you need scheduled restarts, warning broadcasts, or automated restart decisions based on TPS and memory pressure, this project is aimed at production server administration.
 
 ---
 
-### 🔥 Core Features
+## 📦 Hangar Scope
 
-**🕐 Intelligent Scheduling**
-Schedule multiple daily restarts across any timezone. Supports day-of-week filtering, configurable warning countdowns, and seamless timezone conversion.
+This Hangar page exclusively serves the plugin builds built for Paper and its forks:
 
-**📊 Real-Time TPS & Memory Monitoring**
-Continuously tracks your server's TPS and memory usage. Automatically triggers restarts when performance degrades, with configurable thresholds and consecutive-check requirements to avoid false positives.
+| 🖥️ Platform | Distribution Type | 📄 File |
+|-----------|------------------|------|
+| **Paper / Purpur / Pufferfish / Spigot**| Plugin | `RedstoneReboot-Bukkit-<version>.jar` |
+| **Folia** | Plugin | `RedstoneReboot-Folia-<version>.jar` |
 
-**🚨 Emergency Restart System**
-When your TPS drops below critical levels or memory spikes dangerously, RedstoneReboot immediately warns players and executes a graceful emergency shutdown — saving worlds and player data before going down.
-
-**🔔 Multi-Channel Alerts**
-Warn players through **Chat Messages**, **Screen Titles**, **Action Bars**, and **Sounds** — all independently configurable with full color code support.
-
-**🧩 Multi-Platform**
-Runs on Paper, Folia, Bukkit, Spigot — with versions spanning **1.9 through 1.21.1**. Fabric, Forge, and NeoForge mod variants also available.
-
-**🔗 Integrations**
-- **PlaceholderAPI**: 10+ placeholders for scoreboards, MOTDs, tab lists
-- **LuckPerms**: Deep permission integration via reflection (no hard dependency)
-- **Developer API**: Full API with events, hooks, and programmatic control
+> [!NOTE]  
+> Fabric, Forge, and NeoForge mod variants are distributed separately on Modrinth and GitHub releases.
 
 ---
 
-### 📋 Commands
+## ✨ Main Capabilities
 
-| Command | Description |
-|---------|-------------|
-| `/reboot` | Show status & help |
-| `/reboot now [delay]` | Restart with optional countdown |
+### 🕐 Scheduled Restart Automation
+- Multiple restart windows per day
+- Timezone-aware scheduling
+- Day-of-week filtering
+- Configurable warning countdowns
+
+### 📊 Server Health Monitoring
+- TPS threshold monitoring
+- Memory usage threshold monitoring
+- Consecutive-check protection against false positives
+- Automatic restart scheduling when conditions stay degraded
+
+### 🚑 Emergency Restart Flow
+- Dedicated emergency thresholds
+- Emergency player alerts
+- Graceful stop handling
+
+### 🔔 Player Alerting
+- Chat messages
+- Titles
+- Action bar notifications
+- Configurable sounds
+
+*(Supports PlaceholderAPI and LuckPerms integrations out of the box).*
+
+---
+
+## 📋 Supported Versions
+
+- **Paper-family servers**: `1.9` through `1.21.1` *(Requires Java 17+ for modern setups, Java 8+ for legacy).*
+- **Folia**: `1.20+` *(Requires Java 17+).*
+
+---
+
+## ⚙️ Installation
+
+1. Download the correct file for your platform.
+2. Place it in `plugins/`.
+3. Start the server.
+4. Edit `plugins/RedstoneReboot/config.yml`.
+5. Run `/reboot status` after startup to verify.
+
+---
+
+## 🎮 Commands
+
+| Command | Purpose |
+|---------|---------|
+| `/reboot` | Show plugin status and help |
+| `/reboot now [delay]` | Start a countdown-based restart |
 | `/reboot schedule <seconds>` | Schedule a future restart |
-| `/reboot cancel` | Cancel pending restart |
-| `/reboot status` | Detailed restart status |
-| `/reboot reload` | Hot-reload configuration |
+| `/reboot cancel` | Cancel a pending restart |
+| `/reboot status` | View timing and restart details |
+| `/reboot info` | View monitored server health |
+| `/reboot reload` | Reload configuration |
 
 ---
 
-### 📦 Requirements
+## 🔗 Quick Links
 
-- **Paper / Spigot**: 1.9 — 1.21.1
-- **Folia**: 1.20+
-- **Java**: 17+ (8+ for legacy MC versions)
-- **Optional**: PlaceholderAPI, LuckPerms
-
----
-
-### 🔗 Links
-
-- **Source Code**: [GitHub](https://github.com/sdemonzdevelopment-spec/RedstoneReboot)
-- **Wiki**: [Documentation](https://github.com/sdemonzdevelopment-spec/RedstoneReboot/blob/main/docs/wiki/Home.md)
-- **Developer API**: [API Docs](https://github.com/sdemonzdevelopment-spec/RedstoneReboot/blob/main/docs/api/README.md)
-- **Issues**: [Bug Tracker](https://github.com/sdemonzdevelopment-spec/RedstoneReboot/issues)
+- 📖 [**Complete Wiki**](https://github.com/sdemonzdevelopment-spec/RedstoneReboot/wiki)
+- 💻 [**GitHub Repository**](https://github.com/sdemonzdevelopment-spec/RedstoneReboot)
+- 🛠️ [**Developer API Docs**](https://github.com/sdemonzdevelopment-spec/RedstoneReboot/blob/main/docs/api/README.md)
+- 🐛 [**Bug Tracker & Issues**](https://github.com/sdemonzdevelopment-spec/RedstoneReboot/issues)
 
 ---
 
-*Made with ❤️ by [DemonZ Development](https://demonzdevelopment.online)*
+<div align="center">
+
+Crafted with ❤️ by [**DemonZ Development**](https://demonzdevelopment.online)
+
+</div>
