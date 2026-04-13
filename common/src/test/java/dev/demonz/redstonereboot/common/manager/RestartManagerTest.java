@@ -1,11 +1,14 @@
 package dev.demonz.redstonereboot.common.manager;
 
+import dev.demonz.redstonereboot.common.backend.BackendConfig;
+import dev.demonz.redstonereboot.common.backend.BackendRegistry;
 import dev.demonz.redstonereboot.common.platform.ServerPlatform;
 import dev.demonz.redstonereboot.common.platform.SimplePlatformConfig;
 import dev.demonz.redstonereboot.common.scheduler.PlatformTaskScheduler;
 import dev.demonz.redstonereboot.common.scheduler.ScheduledTaskHandle;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -33,6 +36,7 @@ class RestartManagerTest {
             new FakePlatform(),
             scheduler,
             config,
+            backendRegistry(),
             () -> now
         );
 
@@ -51,6 +55,7 @@ class RestartManagerTest {
             new FakePlatform(),
             scheduler,
             new SimplePlatformConfig(),
+            backendRegistry(),
             () -> ZonedDateTime.now(ZoneId.of("UTC"))
         );
 
@@ -59,6 +64,11 @@ class RestartManagerTest {
 
         assertEquals(RestartReason.UNKNOWN, manager.getCurrentRestartReason());
         assertEquals(-1, manager.getSecondsUntilRestart());
+    }
+
+    private static BackendRegistry backendRegistry() {
+        Logger logger = Logger.getLogger("RestartManagerTest");
+        return new BackendRegistry(logger, new BackendConfig(Path.of("build", "tmp", "RestartManagerTest"), logger));
     }
 
     private static final class FakeScheduler implements PlatformTaskScheduler {
