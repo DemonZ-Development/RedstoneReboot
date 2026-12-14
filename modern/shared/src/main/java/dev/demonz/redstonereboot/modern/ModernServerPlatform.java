@@ -1,7 +1,6 @@
 package dev.demonz.redstonereboot.modern;
 
 import com.mojang.brigadier.CommandDispatcher;
-import dev.demonz.redstonereboot.common.command.BrigadierCommand;
 import dev.demonz.redstonereboot.common.command.CommandProcessor;
 import dev.demonz.redstonereboot.common.platform.AbstractBootstrapServerPlatform;
 import dev.demonz.redstonereboot.common.scheduler.JavaPlatformScheduler;
@@ -32,6 +31,7 @@ public abstract class ModernServerPlatform extends AbstractBootstrapServerPlatfo
         this.server = server;
         core.onEnable();
         startPlatformMonitoring();
+        core.printStartupFooter();
     }
 
     protected final void stopping() {
@@ -40,7 +40,7 @@ public abstract class ModernServerPlatform extends AbstractBootstrapServerPlatfo
     }
 
     protected final void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
-        new BrigadierCommand(core).register(dispatcher, source -> new Sender((CommandSourceStack) source));
+        new ModernBrigadierCommand(core).register(dispatcher, source -> new Sender((CommandSourceStack) source));
         getLogger().info("RedstoneReboot command registered.");
     }
 
@@ -49,18 +49,19 @@ public abstract class ModernServerPlatform extends AbstractBootstrapServerPlatfo
         if (current != null) current.execute(task);
     }
 
-    public final void greetHalloween(net.minecraft.server.level.ServerPlayer player) {
+    public final void greetSeasonalPlayer(net.minecraft.server.level.ServerPlayer player) {
         MinecraftServer current = server;
-        if (current != null && current.getPlayerList().isOp(player.nameAndId())) {
-            core.greetHalloween(player.getUUID(), message ->
-                player.sendSystemMessage(Component.literal("[RedstoneReboot] " + message)));
+        if (current != null) {
+            boolean admin = current.getPlayerList().isOp(player.nameAndId());
+            core.greetSeasonalPlayer(player.getUUID(), admin, message ->
+                player.sendSystemMessage(Component.literal("[RedstoneReboot] ").append(parseLegacyComponent(message))));
         }
     }
 
     @Override
-    public void notifyHalloweenOperators() {
+    public void notifySeasonalAdmins() {
         MinecraftServer current = server;
-        if (current != null) current.getPlayerList().getPlayers().forEach(this::greetHalloween);
+        if (current != null) current.getPlayerList().getPlayers().forEach(this::greetSeasonalPlayer);
     }
 
     @Override

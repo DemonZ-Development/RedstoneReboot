@@ -17,9 +17,9 @@ Use the build that matches your server platform. Do not mix Bukkit, Folia, Fabri
 | Fabric | `RedstoneReboot-Fabric-<version>.jar` | `1.20.1` | Java `17+`, Fabric API required |
 | Forge | `RedstoneReboot-Forge-<version>.jar` | `1.20.4`, Forge `49.x` | Java `17+` |
 | NeoForge | `RedstoneReboot-NeoForge-<version>.jar` | `1.21.1`, NeoForge `21.1.x` | Java `21+` |
-| Pumpkin MC | `redstonereboot_pumpkin.wasm` | Supported on Pumpkin 0.2.0+ (Minecraft 1.21.4+) | WASI Component Model (`wasm32-wasip2`) |
+| Pumpkin MC | `redstonereboot_pumpkin.wasm` | Supported on Pumpkin 0.3.0+ (Minecraft 26.4 plugin API) | WASI Component Model (`wasm32-wasip2`) |
 
-The 26.1, 26.2, and 26.3 mod ports are separate development artifacts with `mc26.1`, `mc26.2`, or `mc26.3` in their filenames. They require Java 25. See [the port build instructions](../modern/README.md); do not install the stable mod jars on 26.x.
+The 26.1, 26.2, 26.3, and 26.4 mod ports are separate artifacts with `mc26.1`, `mc26.2`, `mc26.3`, or `mc26.4` in their filenames. They require Java 25. See [the port build instructions](../modern/README.md); do not install the stable mod jars on 26.x.
 
 ## Bukkit, Spigot, Paper, and Similar Servers
 

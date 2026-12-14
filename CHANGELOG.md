@@ -6,6 +6,45 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ---
 
+## [1.6.8] — Unreleased
+
+### Added
+- Minecraft 26.4 mod builds for Fabric, Forge, and NeoForge.
+- Pumpkin plugin ported to the async 0.3.0 plugin API for Pumpkin 0.3 / Minecraft 26.4, with dual-source demonz.org + Modrinth update checks.
+- Fixed yearly seasonal events for Valentine's Day, April Fools' Day, Minecraft Anniversary, Summer Solstice, Halloween, Christmas, and New Year on Bukkit/Folia, Fabric, Forge, NeoForge, modern 26.x ports, and Pumpkin.
+- Christmas console countdown, festival-day admin greetings on every join, and an additive bell sound during Christmas countdown alerts.
+- New Year countdown, midnight celebration, fireworks for admins, and a year-in-review console summary.
+- Festival restart grace: the first scheduled restart on December 25 or January 1 is postponed by 5 hours instead of executing.
+- `/reboot holiday` and `/reboot checkupdate` commands.
+
+### Changed
+- Update checks now query demonz.org for the running platform in addition to Modrinth and report the newer result.
+- Release versions are read from `version.txt` across Gradle, modern ports, and Pumpkin.
+- Config versions bumped with automatic migration: Bukkit v5, mod platforms v4, Pumpkin v5.
+
+### Fixed
+- Java update checks no longer treat the Pumpkin-only 1.6.7 release as a Java platform update.
+
+## [1.6.7] — 2026-10-11
+
+### Added
+- Pumpkin update checking from demonz.org.
+- Pumpkin config migration to schema v4.
+
+## [1.6.6] — 2026-10-11
+
+### Added
+- Native Pumpkin MC WebAssembly plugin.
+- Dedicated restart history under `logs/redstonereboot/restarts.log`.
+
+## [1.6.5] — 2026-10-06
+
+### Fixed
+- Clarified host-managed restart messaging and doctor advice.
+
+### Changed
+- Refreshed marketplace documentation, backend guides, and release notes.
+
 ## [1.6.4] — 2026-10-05
 
 ### Added

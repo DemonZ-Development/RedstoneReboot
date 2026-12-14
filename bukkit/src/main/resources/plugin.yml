@@ -29,6 +29,8 @@ permissions:
       redstonereboot.status: true
       redstonereboot.doctor: true
       redstonereboot.dump: true
+      redstonereboot.holiday: true
+      redstonereboot.checkupdate: true
       redstonereboot.notify: true
   redstonereboot.use:
     description: Basic plugin usage
@@ -57,6 +59,12 @@ permissions:
   redstonereboot.dump:
     description: Create diagnostic dump
     default: op
+  redstonereboot.holiday:
+    description: View seasonal event status
+    default: true
+  redstonereboot.checkupdate:
+    description: Check for RedstoneReboot updates
+    default: true
   redstonereboot.notify:
     description: Receive restart notifications
     default: true

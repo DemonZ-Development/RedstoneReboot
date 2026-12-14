@@ -16,12 +16,12 @@ For Bukkit-family and Folia builds, the main file is:
 plugins/RedstoneReboot/config.yml
 ```
 
-Mod loaders (Fabric, Forge, NeoForge) expose equivalent values through `config/redstonereboot.properties`.
+Mod loaders (Fabric, Forge, NeoForge) expose equivalent values through `config/redstonereboot/redstonereboot.properties`.
 
 ### General
 
 ```yaml
-config-version: 3
+config-version: 5
 
 general:
   plugin-prefix: "&8[&cRedstone&8] &aReboot"
@@ -81,6 +81,48 @@ alerts:
     sound-name: "BLOCK_NOTE_BLOCK_PLING"
 ```
 
+### Seasonal Events
+
+```yaml
+seasonal:
+  enabled: true
+  greeting: "admins" # admins | all | none
+  halloween:
+    enabled: true
+  valentines-day:
+    enabled: true
+  april-fools:
+    enabled: true
+  minecraft-anniversary:
+    enabled: true
+  summer-solstice:
+    enabled: true
+  christmas:
+    enabled: true
+    advent-messages: true
+    bell-on-countdown: true
+    day-command: ""
+  new-year:
+    enabled: true
+    countdown-seconds: 10
+    fireworks-for-admins: true
+    year-in-review: true
+  festival-postpone:
+    enabled: true
+    minutes: 300
+    apply-to: "first" # first | all
+
+updates:
+  source: "auto" # auto | demonz | modrinth
+  check-interval-hours: 6
+```
+
+- Seasonal code activates automatically about a month before each festival every year: Valentine's Day from January 14-February 14, April Fools' Day from March 1-April 1, Minecraft Anniversary from April 17-May 17, Summer Solstice from May 21-June 21, Halloween from September 30-October 31, Christmas from November 25-December 26, and New Year from December 1-January 1.
+- On December 25 and January 1, admins receive a greeting every time they join when `greeting` is `admins`.
+- The Christmas bell is added to existing countdown sounds. It does not replace your configured sound or alert formats.
+- With `festival-postpone.apply-to: first`, the first scheduled restart on December 25 or January 1 is postponed by the configured minutes instead of executing. Manual and emergency restarts always bypass this grace.
+- If scheduled restarts are disabled, no festival countdown is created; the server only sends the holiday greeting.
+
 ### Monitoring
 
 ```yaml
@@ -137,10 +179,11 @@ advanced:
 
 - `metrics-enabled`: enables anonymous usage statistics via [bStats](https://bstats.org/plugin/bukkit/RedstoneReboot/30751) (Bukkit builds only). Set to `false` to opt out.
 - `shutdown-delay-ticks`: ticks to wait after saving worlds before executing the shutdown sequence.
+- `announce-discord`: shows the friendly Discord support invite at the end of startup. Set to `false` for a quiet console.
 
 ## Mod Loader Config (redstonereboot.properties)
 
-Mod platforms (Fabric, Forge, NeoForge) use a standard Java `.properties` file located at `config/redstonereboot.properties` instead of `config.yml`. It supports equivalent options mapped as flat key-value pairs:
+Mod platforms (Fabric, Forge, NeoForge) use a standard Java `.properties` file located at `config/redstonereboot/redstonereboot.properties` instead of `config.yml`. It supports equivalent options mapped as flat key-value pairs:
 
 ```properties
 # Scheduled Restarts
@@ -174,6 +217,31 @@ emergency-enabled=false
 emergency-tps-threshold=12.0
 emergency-memory-threshold=95.0
 emergency-delay=30
+
+# Seasonal Events
+seasonal-enabled=true
+seasonal-greeting=admins
+seasonal-halloween-enabled=true
+seasonal-valentines-day-enabled=true
+seasonal-april-fools-enabled=true
+seasonal-minecraft-anniversary-enabled=true
+seasonal-summer-solstice-enabled=true
+seasonal-christmas-enabled=true
+seasonal-christmas-advent-messages=true
+seasonal-christmas-bell=true
+seasonal-christmas-day-command=
+seasonal-new-year-enabled=true
+seasonal-new-year-countdown-seconds=10
+seasonal-new-year-fireworks=true
+seasonal-new-year-year-review=true
+festival-postpone-enabled=true
+festival-postpone-minutes=300
+festival-postpone-apply-to=first
+
+# Updates
+update-source=auto
+update-check-interval-hours=6
+announce-discord=true
 
 # Advanced Settings
 shutdown-delay-ticks=60

@@ -58,6 +58,7 @@ public final class RedstoneRebootFabricMod extends AbstractBootstrapServerPlatfo
                     try {
                         core.onEnable();
                         startPlatformMonitoring();
+                        core.printStartupFooter();
                     } catch (Exception onEnableException) {
                         getLogger().severe("Failed to enable RedstoneReboot core: " + onEnableException.getMessage());
                     }
@@ -70,7 +71,7 @@ public final class RedstoneRebootFabricMod extends AbstractBootstrapServerPlatfo
             ServerLifecycleEvents.SERVER_STOPPED.register(stoppedServer -> {
                 this.server = null;
             });
-            ServerPlayConnectionEvents.JOIN.register((handler, sender, joinedServer) -> greetHalloween(handler.player));
+            ServerPlayConnectionEvents.JOIN.register((handler, sender, joinedServer) -> greetSeasonalPlayer(handler.player));
 
             CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
                 if (core == null) return;
@@ -92,15 +93,17 @@ public final class RedstoneRebootFabricMod extends AbstractBootstrapServerPlatfo
         getLogger().info("[broadcast] " + LegacyTextUtil.stripLegacyFormatting(message));
     }
 
-    private void greetHalloween(net.minecraft.server.network.ServerPlayerEntity player) {
-        if (core != null && server != null && server.getPlayerManager().isOperator(player.getGameProfile())) {
-            core.greetHalloween(player.getUuid(), message -> player.sendMessage(Text.literal("[RedstoneReboot] " + message), false));
+    private void greetSeasonalPlayer(net.minecraft.server.network.ServerPlayerEntity player) {
+        if (core != null && server != null) {
+            boolean admin = server.getPlayerManager().isOperator(player.getGameProfile());
+            core.greetSeasonalPlayer(player.getUuid(), admin,
+                message -> player.sendMessage(Text.literal("[RedstoneReboot] ").append(parseLegacyText(message)), false));
         }
     }
 
     @Override
-    public void notifyHalloweenOperators() {
-        if (server != null) server.getPlayerManager().getPlayerList().forEach(this::greetHalloween);
+    public void notifySeasonalAdmins() {
+        if (server != null) server.getPlayerManager().getPlayerList().forEach(this::greetSeasonalPlayer);
     }
 
     @Override

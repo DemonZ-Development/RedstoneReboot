@@ -66,6 +66,7 @@ public class RedstoneRebootPlugin extends JavaPlugin implements ServerPlatform {
             hookPlaceholderAPI();
             initializeMetrics();
             logIntegrationStatus();
+            core.printStartupFooter();
         } catch (Exception exception) {
             getLogger().log(Level.SEVERE, "Failed to enable RedstoneReboot.", exception);
             getServer().getPluginManager().disablePlugin(this);
@@ -120,30 +121,45 @@ public class RedstoneRebootPlugin extends JavaPlugin implements ServerPlatform {
         }
     }
 
-    public void greetHalloween(org.bukkit.entity.Player player) {
+    public void greetSeasonalPlayer(org.bukkit.entity.Player player) {
         RedstoneRebootCore current = core;
-        if (current != null && player.isOnline()
-            && (player.isOp() || player.hasPermission("redstonereboot.admin"))) {
-            current.greetHalloween(player.getUniqueId(), message -> player.sendMessage("[RedstoneReboot] " + message));
+        if (current != null && player.isOnline()) {
+            boolean admin = player.isOp() || player.hasPermission("redstonereboot.admin");
+            current.greetSeasonalPlayer(player.getUniqueId(), admin,
+                message -> player.sendMessage("[RedstoneReboot] " + message));
         }
     }
 
     @Override
-    public void notifyHalloweenOperators() {
+    public void notifySeasonalAdmins() {
         for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {
             if (!taskScheduler.isFolia()) {
-                greetHalloween(player);
+                greetSeasonalPlayer(player);
                 continue;
             }
             try {
                 Object scheduler = player.getClass().getMethod("getScheduler").invoke(player);
                 scheduler.getClass().getMethod("run", org.bukkit.plugin.Plugin.class,
                         java.util.function.Consumer.class, Runnable.class)
-                    .invoke(scheduler, this, (java.util.function.Consumer<Object>) ignored -> greetHalloween(player),
+                    .invoke(scheduler, this, (java.util.function.Consumer<Object>) ignored -> greetSeasonalPlayer(player),
                         (Runnable) () -> {});
             } catch (ReflectiveOperationException exception) {
-                getLogger().log(Level.WARNING, "Failed to schedule Halloween player greeting", exception);
+                getLogger().log(Level.WARNING, "Failed to schedule seasonal player greeting", exception);
             }
+        }
+    }
+
+    @Override
+    public void playSeasonalBell() {
+        if (alertManager != null) {
+            alertManager.playSeasonalBell();
+        }
+    }
+
+    @Override
+    public void celebrateNewYear() {
+        if (alertManager != null) {
+            alertManager.celebrateNewYear();
         }
     }
 

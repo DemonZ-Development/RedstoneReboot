@@ -8,7 +8,7 @@ on:
       tag:
         description: Release tag to publish
         required: true
-        default: v1.6.4
+        default: v1.6.8
       target:
         description: Branch or commit to release from
         required: true
@@ -62,7 +62,7 @@ jobs:
         id: version
         shell: bash
         run: |
-          version=$(sed -n "s/^[[:space:]]*version = '\([^']*\)'.*/\1/p" build.gradle | head -n 1)
+          version=$(tr -d '\r\n' < version.txt)
           if [ -z "$version" ]; then
             echo "::error::Could not read the project version"
             exit 1
@@ -129,7 +129,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        minecraft: ['26.1', '26.2', '26.3']
+        minecraft: ['26.1', '26.2', '26.3', '26.4']
         loader: [fabric, forge, neoforge]
     steps:
       - uses: actions/checkout@v7
@@ -142,7 +142,7 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.7.1'
+          gradle-version: '9.8.0'
       - name: Build and test
         shell: pwsh
         run: gradle -p modern :${{ matrix.loader }}:build :common:test '-PminecraftVersion=${{ matrix.minecraft }}' --no-daemon

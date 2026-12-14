@@ -16,9 +16,9 @@ This CurseForge project distributes dedicated server-side mod builds for Fabric,
 
 | Platform | Minecraft Versions | Java Runtime | Mod File |
 |---|---|---|---|
-| **Fabric** | `1.20.1`, `26.1`, `26.2`, `26.3+` | Java 17 (1.20.1) / Java 25 (26.x+) | `RedstoneReboot-Fabric-*.jar` / `RedstoneReboot-Modern-Fabric-*.jar` |
-| **Forge** | `1.20.4`, `26.1`, `26.2`, `26.3+` | Java 17 (1.20.4) / Java 25 (26.x+) | `RedstoneReboot-Forge-*.jar` / `RedstoneReboot-Modern-Forge-*.jar` |
-| **NeoForge** | `1.21.1`, `26.1`, `26.2`, `26.3+` | Java 21 (1.21.1) / Java 25 (26.x+) | `RedstoneReboot-NeoForge-*.jar` / `RedstoneReboot-Modern-NeoForge-*.jar` |
+| **Fabric** | `1.20.1`, `26.1`, `26.2`, `26.3`, `26.4` | Java 17 (1.20.1) / Java 25 (26.x+) | `RedstoneReboot-Fabric-*.jar` / `RedstoneReboot-Modern-Fabric-*.jar` |
+| **Forge** | `1.20.4`, `26.1`, `26.2`, `26.3`, `26.4` | Java 17 (1.20.4) / Java 25 (26.x+) | `RedstoneReboot-Forge-*.jar` / `RedstoneReboot-Modern-Forge-*.jar` |
+| **NeoForge** | `1.21.1`, `26.1`, `26.2`, `26.3`, `26.4` | Java 21 (1.21.1) / Java 25 (26.x+) | `RedstoneReboot-NeoForge-*.jar` / `RedstoneReboot-Modern-NeoForge-*.jar` |
 
 ---
 

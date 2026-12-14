@@ -1,7 +1,8 @@
 use serde::Deserialize;
 use std::sync::RwLock;
 
-pub const UPDATES_API_URL: &str = "https://demonz.org/api/projects/redstonereboot/updates?platform=pumpkin";
+pub const UPDATES_API_URL: &str =
+    "https://demonz.org/api/projects/redstonereboot/updates?platform=pumpkin&channel=stable";
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Default)]
 pub struct UpdateDownload {
@@ -60,22 +61,69 @@ pub fn is_newer_version(current: &str, candidate: &str) -> bool {
 }
 
 fn parse_version_numbers(v: &str) -> Vec<u32> {
-    let clean = v.trim().trim_start_matches(|c| c == 'v' || c == 'V');
+    let clean = v.trim().trim_start_matches(['v', 'V']);
     let base = clean.split('-').next().unwrap_or(clean);
     base.split('.')
         .filter_map(|part| part.parse::<u32>().ok())
         .collect()
 }
 
+pub fn latest_modrinth_version(json: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(json).ok()?;
+    latest_modrinth_version_value(&value)
+}
+
+fn latest_modrinth_version_value(value: &serde_json::Value) -> Option<String> {
+    let items = value.as_array()?;
+    let mut latest: Option<String> = None;
+    for item in items {
+        let Some(version) = item.get("version_number").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let is_newer = match &latest {
+            None => true,
+            Some(current_latest) => is_newer_version(current_latest, version),
+        };
+        if is_newer {
+            latest = Some(version.to_string());
+        }
+    }
+    latest
+}
+
 #[cfg(target_os = "wasi")]
-pub fn fetch_updates(current_version: &str) -> Result<UpdateResponse, String> {
+fn fetch_modrinth_latest_version() -> Result<Option<String>, String> {
+    let client = wasi_http_client::Client::new();
+    let resp = client
+        .get("https://api.modrinth.com/v2/project/redstonereboot/version")
+        .header("User-Agent", "DemonZDevelopment/RedstoneReboot-Pumpkin")
+        .connect_timeout(std::time::Duration::from_secs(5))
+        .send()
+        .map_err(|e| format!("HTTP request failed: {}", e))?;
+
+    let status = resp.status();
+    if status != 200 {
+        return Err(format!("Server returned HTTP {}", status));
+    }
+
+    let value = resp
+        .json::<serde_json::Value>()
+        .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
+    Ok(latest_modrinth_version_value(&value))
+}
+
+#[cfg(target_os = "wasi")]
+fn fetch_demonz_update(current_version: &str) -> Result<UpdateResponse, String> {
     let target_url = format!("{}&version={}", UPDATES_API_URL, current_version);
     let client = wasi_http_client::Client::new();
     let resp = client
         .get(&target_url)
         .header(
             "User-Agent",
-            format!("DemonZDevelopment/RedstoneReboot-Pumpkin/{}", current_version),
+            format!(
+                "DemonZDevelopment/RedstoneReboot-Pumpkin/{}",
+                current_version
+            ),
         )
         .connect_timeout(std::time::Duration::from_secs(5))
         .send()
@@ -94,6 +142,51 @@ pub fn fetch_updates(current_version: &str) -> Result<UpdateResponse, String> {
     Ok(parsed)
 }
 
+#[cfg(target_os = "wasi")]
+pub fn fetch_updates(current_version: &str) -> Result<UpdateResponse, String> {
+    let modrinth_latest = fetch_modrinth_latest_version().ok().flatten();
+    match fetch_demonz_update(current_version) {
+        Ok(mut parsed) => {
+            if let Some(latest) =
+                modrinth_latest.filter(|version| is_newer_version(&parsed.latest_version, version))
+            {
+                parsed.latest_version = latest;
+                parsed.has_update = true;
+                parsed.download = Some(UpdateDownload {
+                    url: Some("https://modrinth.com/mod/redstonereboot".to_string()),
+                    direct_url: None,
+                    file_name: None,
+                });
+            }
+            set_cached_update(parsed.clone());
+            Ok(parsed)
+        }
+        Err(error) => {
+            if let Some(latest) =
+                modrinth_latest.filter(|version| is_newer_version(current_version, version))
+            {
+                let parsed = UpdateResponse {
+                    current_version: Some(current_version.to_string()),
+                    latest_version: latest,
+                    has_update: true,
+                    update_type: None,
+                    platform: Some("pumpkin".to_string()),
+                    download: Some(UpdateDownload {
+                        url: Some("https://modrinth.com/mod/redstonereboot".to_string()),
+                        direct_url: None,
+                        file_name: None,
+                    }),
+                    changelog: None,
+                };
+                set_cached_update(parsed.clone());
+                Ok(parsed)
+            } else {
+                Err(error)
+            }
+        }
+    }
+}
+
 #[cfg(not(target_os = "wasi"))]
 pub fn fetch_updates(_current_version: &str) -> Result<UpdateResponse, String> {
     Err("Update checking over WASI HTTP is only available on wasi targets".to_string())
@@ -107,12 +200,7 @@ pub fn check_and_log(current_version: &str) {
                     .download
                     .as_ref()
                     .and_then(|d| d.direct_url.as_deref())
-                    .or_else(|| {
-                        update
-                            .download
-                            .as_ref()
-                            .and_then(|d| d.url.as_deref())
-                    })
+                    .or_else(|| update.download.as_ref().and_then(|d| d.url.as_deref()))
                     .unwrap_or("https://demonz.org/projects/redstonereboot");
 
                 pumpkin_plugin_api::logging::log(

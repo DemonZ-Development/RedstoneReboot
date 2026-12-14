@@ -3,7 +3,7 @@ use crate::manager::{RestartManager, RestartReason};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-pub const VERSION: &str = "1.6.7";
+pub const VERSION: &str = "1.6.8";
 pub const PLATFORM: &str = "Pumpkin";
 
 pub trait MessageSender {
@@ -81,6 +81,10 @@ impl CommandProcessor {
             sender.send("§aStatus: §fNormal operation");
         }
 
+        if let Some(event) = &status.seasonal_event {
+            sender.send(&format!("§dSeasonal event: §f{}", event));
+        }
+
         if let Some(next) = status.next_scheduled {
             sender.send(&format!(
                 "§bNext: §f{} {}",
@@ -90,7 +94,9 @@ impl CommandProcessor {
         }
 
         if let Some(update) = crate::updater::get_cached_update() {
-            if update.has_update || crate::updater::is_newer_version(VERSION, &update.latest_version) {
+            if update.has_update
+                || crate::updater::is_newer_version(VERSION, &update.latest_version)
+            {
                 sender.send(&format!(
                     "§eUpdate: §aNew v{} available! §7(Run /reboot checkupdate or visit demonz.org)",
                     update.latest_version
@@ -193,7 +199,9 @@ impl CommandProcessor {
         sender.send("§7Checking for updates from demonz.org...");
         match crate::updater::fetch_updates(VERSION) {
             Ok(update) => {
-                if update.has_update || crate::updater::is_newer_version(VERSION, &update.latest_version) {
+                if update.has_update
+                    || crate::updater::is_newer_version(VERSION, &update.latest_version)
+                {
                     sender.send(&format!(
                         "§aA new version is available: §ev{} §7(Current: §f{}§7)",
                         update.latest_version, VERSION
@@ -215,6 +223,25 @@ impl CommandProcessor {
         }
     }
 
+    pub fn handle_holiday(&self, sender: &mut dyn MessageSender) {
+        sender.send("§6=== Seasonal Events ===");
+        let status = self.manager.status();
+        match status.seasonal_event {
+            Some(event) => sender.send(&format!("§7Seasonal event: §f{}", event)),
+            None => sender.send("§7Seasonal event: §fnone"),
+        }
+        if self.manager.is_christmas_bell_active() {
+            sender.send("§7Christmas bell: §factive on countdown alerts");
+        }
+        let cfg = self.manager.config().read().unwrap().clone();
+        if cfg.seasonal.enabled && cfg.seasonal.festival_postpone.enabled {
+            sender.send(&format!(
+                "§7Festival restart grace: §f{} minutes",
+                cfg.seasonal.festival_postpone.minutes.max(1)
+            ));
+        }
+    }
+
     pub fn handle_help(&self, sender: &mut dyn MessageSender) {
         sender.send("§6=== RedstoneReboot Commands ===");
         sender.send("§7/reboot status §8- §fView restart status");
@@ -223,6 +250,7 @@ impl CommandProcessor {
         sender.send("§7/reboot cancel §8- §fCancel restart");
         sender.send("§7/reboot reload §8- §fReload config");
         sender.send("§7/reboot history §8- §fRecent restart events");
+        sender.send("§7/reboot holiday §8- §fSeasonal event status");
         sender.send("§7/reboot checkupdate §8- §fCheck for updates");
         sender.send("§7/reboot help §8- §fShow this menu");
     }
@@ -260,6 +288,7 @@ impl CommandProcessor {
             "cancel" => self.handle_cancel(sender, sender_name),
             "reload" => self.handle_reload(sender),
             "history" => self.handle_history(sender),
+            "holiday" => self.handle_holiday(sender),
             "checkupdate" | "update" => self.handle_check_update(sender),
             "help" => self.handle_help(sender),
             _ => {

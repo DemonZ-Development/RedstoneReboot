@@ -8,19 +8,26 @@ import dev.demonz.redstonereboot.common.manager.RestartManager;
 import dev.demonz.redstonereboot.common.platform.PlatformConfig;
 import dev.demonz.redstonereboot.common.platform.ServerPlatform;
 import dev.demonz.redstonereboot.common.scheduler.PlatformTaskScheduler;
+import dev.demonz.redstonereboot.common.seasonal.SeasonalEventManager;
 import dev.demonz.redstonereboot.common.text.LegacyTextUtil;
 import dev.demonz.redstonereboot.common.utils.UpdateChecker;
-import dev.demonz.redstonereboot.common.utils.HalloweenEasterEgg;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Locale;
 import java.util.logging.Logger;
 
 public class RedstoneRebootCore {
 
-    public static final String VERSION = "1.6.6";
+    public static final String VERSION = "1.6.8";
     public static final String BRAND = "RedstoneReboot";
+    public static final String DISCORD_INVITE_URL = "https://discord.gg/GYsTt96ypf";
 
     private static final Logger LOGGER = Logger.getLogger(BRAND);
 
@@ -34,18 +41,30 @@ public class RedstoneRebootCore {
     private final RestartManager restartManager;
     private final Path dataFolder;
     private volatile dev.demonz.redstonereboot.common.api.MessageAdapter discordAdapter;
-    private volatile HalloweenEasterEgg halloween;
+    private volatile SeasonalEventManager seasonalEvents;
+    private boolean startupFooterPrinted;
 
     public RedstoneRebootCore(ServerPlatform platform, PlatformTaskScheduler scheduler, PlatformConfig config, Path dataFolder) {
         this.platform = platform;
         this.scheduler = scheduler;
         this.config = config;
         this.dataFolder = dataFolder;
-        this.updateChecker = new UpdateChecker("redstonereboot", VERSION, LOGGER, resolveModrinthLoader(platform.getPlatformName()));
+        String platformLoader = resolveModrinthLoader(platform.getPlatformName());
+        this.updateChecker = new UpdateChecker(
+            "redstonereboot",
+            VERSION,
+            LOGGER,
+            platformLoader,
+            config::getUpdateSource,
+            config::getUpdateCheckIntervalHours,
+            platformLoader,
+            platform.getMinecraftVersion()
+        );
 
         BackendConfig backendConfig = new BackendConfig(dataFolder, LOGGER);
         this.backendRegistry = new BackendRegistry(LOGGER, backendConfig, dataFolder);
         this.restartManager = new RestartManager(LOGGER, platform, scheduler, config, backendRegistry, dataFolder);
+        this.seasonalEvents = createSeasonalManager();
     }
 
     private static String resolveModrinthLoader(String platformName) {
@@ -100,16 +119,15 @@ public class RedstoneRebootCore {
         syncDiscordAdapter();
         updateChecker.checkForUpdates();
         updateChecker.startPeriodicChecks(scheduler);
-        if (halloween != null) halloween.close();
-        halloween = new HalloweenEasterEgg(BRAND, LOGGER::info, () ->
-            scheduler.runLater(platform::notifyHalloweenOperators, 1L));
-        halloween.start();
+        if (seasonalEvents != null) seasonalEvents.close();
+        seasonalEvents = createSeasonalManager();
+        seasonalEvents.start();
     }
 
     public void onDisable() {
-        if (halloween != null) {
-            halloween.close();
-            halloween = null;
+        if (seasonalEvents != null) {
+            seasonalEvents.close();
+            seasonalEvents = null;
         }
         LOGGER.info("RedstoneReboot engine shutting down...");
         restartManager.cleanup();
@@ -119,9 +137,61 @@ public class RedstoneRebootCore {
         LOGGER.info("Shutdown complete.");
     }
 
-    public void greetHalloween(java.util.UUID playerId, java.util.function.Consumer<String> sendMessage) {
-        HalloweenEasterEgg current = halloween;
-        if (current != null) current.greetPlayer(playerId, sendMessage);
+    public void greetSeasonalPlayer(java.util.UUID playerId, boolean admin, java.util.function.Consumer<String> sendMessage) {
+        SeasonalEventManager current = seasonalEvents;
+        if (current != null) current.greetPlayer(playerId, admin, sendMessage);
+    }
+
+    public SeasonalEventManager getSeasonalEventManager() {
+        return seasonalEvents;
+    }
+
+    private SeasonalEventManager createSeasonalManager() {
+        SeasonalEventManager.Actions actions = new SeasonalEventManager.Actions() {
+            @Override
+            public void notifySeasonalAdmins() {
+                platform.notifySeasonalAdmins();
+            }
+
+            @Override
+            public void broadcastMessage(String message) {
+                platform.broadcastMessage(message);
+            }
+
+            @Override
+            public void broadcastTitle(String title, String subtitle) {
+                platform.broadcastTitle(title, subtitle);
+            }
+
+            @Override
+            public void broadcastActionBar(String message) {
+                platform.broadcastActionBar(message);
+            }
+
+            @Override
+            public void celebrateNewYear() {
+                platform.celebrateNewYear();
+            }
+
+            @Override
+            public void executeConsoleCommand(String command) {
+                String executable = command == null ? "" : command.trim();
+                if (executable.startsWith("/")) {
+                    executable = executable.substring(1);
+                }
+                if (!executable.isBlank()) {
+                    platform.executeConsole(executable);
+                }
+            }
+        };
+        return new SeasonalEventManager(
+            () -> java.time.ZonedDateTime.now(config.getZoneId()),
+            config,
+            scheduler,
+            actions,
+            LOGGER::info,
+            year -> restartManager.getHistory().summarizeYear(year)
+        );
     }
 
     public void reloadRuntimeState() {
@@ -129,6 +199,11 @@ public class RedstoneRebootCore {
         backendRegistry.initialize();
         restartManager.initialize();
         syncDiscordAdapter();
+        if (seasonalEvents != null) {
+            seasonalEvents.close();
+        }
+        seasonalEvents = createSeasonalManager();
+        seasonalEvents.start();
     }
 
     public void triggerEmergencyRestart(String reason) {
@@ -166,6 +241,72 @@ public class RedstoneRebootCore {
 
         for (String line : banner) {
             LOGGER.info(LegacyTextUtil.stripLegacyFormatting(line));
+        }
+    }
+
+    public synchronized void printStartupFooter() {
+        if (startupFooterPrinted) {
+            return;
+        }
+        startupFooterPrinted = true;
+        printUpdateChangelogIfNeeded();
+        LOGGER.info("==========================================");
+        LOGGER.info("\u00A7a\u00A7lRedstoneReboot is ready!");
+        if (seasonalEvents != null) {
+            String countdownLine = seasonalEvents.getCountdownLine();
+            if (countdownLine != null && !countdownLine.isBlank()) {
+                LOGGER.info("\u00A7dSeasonal countdown: \u00A7f" + countdownLine);
+            }
+        }
+        if (config.isAnnounceDiscordEnabled()) {
+            LOGGER.info("\u00A7e\u00A7lSupport RedstoneReboot \u00A77- join our Discord: \u00A7e\u00A7n"
+                + DISCORD_INVITE_URL);
+            LOGGER.info("\u00A77Help, updates, sneak peeks, and friendly DemonZ support.");
+        }
+        LOGGER.info("==========================================");
+    }
+
+    private void printUpdateChangelogIfNeeded() {
+        if (dataFolder == null) {
+            return;
+        }
+        try {
+            Path markerFile = dataFolder.resolve("last-seen-version.txt");
+            String previousVersion = null;
+            if (Files.exists(markerFile)) {
+                previousVersion = Files.readString(markerFile, StandardCharsets.UTF_8).trim();
+            }
+            Files.createDirectories(dataFolder);
+            Files.writeString(markerFile, VERSION + System.lineSeparator(),
+                StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+            if (VERSION.equals(previousVersion)) {
+                return;
+            }
+
+            LOGGER.info("==========================================");
+            LOGGER.info("New in RedstoneReboot v" + VERSION + ":");
+            boolean printed = false;
+            try (InputStream input = getClass().getResourceAsStream("/redstonereboot-changelog.txt")) {
+                if (input != null) {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            if (!line.isBlank()) {
+                                LOGGER.info(line.trim());
+                                printed = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if (!printed) {
+                LOGGER.info("- Seasonal events all year, now including Valentine's Day, April Fools' Day, Minecraft Anniversary, and Summer Solstice.");
+                LOGGER.info("- Festival restart grace on Christmas Day and New Year's Day.");
+                LOGGER.info("- Update checks now use demonz.org alongside Modrinth.");
+            }
+            LOGGER.info("==========================================");
+        } catch (Exception exception) {
+            LOGGER.warning("Could not show update changelog notice: " + exception.getMessage());
         }
     }
 

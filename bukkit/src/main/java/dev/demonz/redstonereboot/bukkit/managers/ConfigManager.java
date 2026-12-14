@@ -1,6 +1,8 @@
 package dev.demonz.redstonereboot.bukkit.managers;
 
 import dev.demonz.redstonereboot.common.platform.PlatformConfig;
+import dev.demonz.redstonereboot.common.seasonal.FestivalGreetingMode;
+import dev.demonz.redstonereboot.common.seasonal.FestivalPostponeScope;
 
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.plugin.Plugin;
@@ -15,7 +17,7 @@ import java.util.stream.Collectors;
 
 public class ConfigManager implements PlatformConfig {
 
-    public static final int CURRENT_CONFIG_VERSION = 4;
+    public static final int CURRENT_CONFIG_VERSION = 5;
 
     private final Plugin plugin;
     private volatile FileConfiguration config;
@@ -88,6 +90,30 @@ public class ConfigManager implements PlatformConfig {
             }
         }
 
+        if (version < 5) {
+            if (!cfg.contains("seasonal.enabled")) cfg.set("seasonal.enabled", true);
+            if (!cfg.contains("seasonal.greeting")) cfg.set("seasonal.greeting", "admins");
+            if (!cfg.contains("seasonal.halloween.enabled")) cfg.set("seasonal.halloween.enabled", true);
+            if (!cfg.contains("seasonal.valentines-day.enabled")) cfg.set("seasonal.valentines-day.enabled", true);
+            if (!cfg.contains("seasonal.april-fools.enabled")) cfg.set("seasonal.april-fools.enabled", true);
+            if (!cfg.contains("seasonal.minecraft-anniversary.enabled")) cfg.set("seasonal.minecraft-anniversary.enabled", true);
+            if (!cfg.contains("seasonal.summer-solstice.enabled")) cfg.set("seasonal.summer-solstice.enabled", true);
+            if (!cfg.contains("seasonal.christmas.enabled")) cfg.set("seasonal.christmas.enabled", true);
+            if (!cfg.contains("seasonal.christmas.advent-messages")) cfg.set("seasonal.christmas.advent-messages", true);
+            if (!cfg.contains("seasonal.christmas.bell-on-countdown")) cfg.set("seasonal.christmas.bell-on-countdown", true);
+            if (!cfg.contains("seasonal.christmas.day-command")) cfg.set("seasonal.christmas.day-command", "");
+            if (!cfg.contains("seasonal.new-year.enabled")) cfg.set("seasonal.new-year.enabled", true);
+            if (!cfg.contains("seasonal.new-year.countdown-seconds")) cfg.set("seasonal.new-year.countdown-seconds", 10);
+            if (!cfg.contains("seasonal.new-year.fireworks-for-admins")) cfg.set("seasonal.new-year.fireworks-for-admins", true);
+            if (!cfg.contains("seasonal.new-year.year-in-review")) cfg.set("seasonal.new-year.year-in-review", true);
+            if (!cfg.contains("seasonal.festival-postpone.enabled")) cfg.set("seasonal.festival-postpone.enabled", true);
+            if (!cfg.contains("seasonal.festival-postpone.minutes")) cfg.set("seasonal.festival-postpone.minutes", 300);
+            if (!cfg.contains("seasonal.festival-postpone.apply-to")) cfg.set("seasonal.festival-postpone.apply-to", "first");
+            if (!cfg.contains("updates.source")) cfg.set("updates.source", "auto");
+            if (!cfg.contains("updates.check-interval-hours")) cfg.set("updates.check-interval-hours", 6);
+            if (!cfg.contains("advanced.announce-discord")) cfg.set("advanced.announce-discord", true);
+        }
+
         cfg.set("config-version", CURRENT_CONFIG_VERSION);
 
         plugin.saveConfig();
@@ -158,6 +184,30 @@ public class ConfigManager implements PlatformConfig {
         int permLevel = cfg.getInt("permissions.fallback.default-level", 2);
         if (permLevel < 0 || permLevel > 4) {
             throw new RuntimeException("default-permission-level must be 0-4 (got " + permLevel + ").");
+        }
+        String greeting = cfg.getString("seasonal.greeting", "admins");
+        if (!Set.of("admins", "all", "none").contains(greeting.toLowerCase(Locale.ROOT))) {
+            throw new RuntimeException("seasonal.greeting must be admins, all, or none.");
+        }
+        int countdownSeconds = cfg.getInt("seasonal.new-year.countdown-seconds", 10);
+        if (countdownSeconds < 0 || countdownSeconds > 60) {
+            throw new RuntimeException("seasonal.new-year.countdown-seconds must be between 0 and 60.");
+        }
+        int postponeMinutes = cfg.getInt("seasonal.festival-postpone.minutes", 300);
+        if (postponeMinutes < 1 || postponeMinutes > 1440) {
+            throw new RuntimeException("seasonal.festival-postpone.minutes must be between 1 and 1440.");
+        }
+        String applyTo = cfg.getString("seasonal.festival-postpone.apply-to", "first");
+        if (!Set.of("first", "all").contains(applyTo.toLowerCase(Locale.ROOT))) {
+            throw new RuntimeException("seasonal.festival-postpone.apply-to must be first or all.");
+        }
+        String updateSource = cfg.getString("updates.source", "auto");
+        if (!Set.of("auto", "demonz", "modrinth").contains(updateSource.toLowerCase(Locale.ROOT))) {
+            throw new RuntimeException("updates.source must be auto, demonz, or modrinth.");
+        }
+        int updateInterval = cfg.getInt("updates.check-interval-hours", 6);
+        if (updateInterval < 1 || updateInterval > 168) {
+            throw new RuntimeException("updates.check-interval-hours must be between 1 and 168.");
         }
     }
 
@@ -364,6 +414,111 @@ public class ConfigManager implements PlatformConfig {
             path = config.getString("general.history-file");
         }
         return (path != null && !path.isBlank()) ? path.trim() : "logs/redstonereboot/restarts.log";
+    }
+
+    @Override
+    public boolean isSeasonalEnabled() {
+        return config.getBoolean("seasonal.enabled", true);
+    }
+
+    @Override
+    public FestivalGreetingMode getSeasonalGreetingMode() {
+        return FestivalGreetingMode.parse(config.getString("seasonal.greeting", "admins"));
+    }
+
+    @Override
+    public boolean isHalloweenEnabled() {
+        return config.getBoolean("seasonal.halloween.enabled", true);
+    }
+
+    @Override
+    public boolean isValentinesDayEnabled() {
+        return config.getBoolean("seasonal.valentines-day.enabled", true);
+    }
+
+    @Override
+    public boolean isAprilFoolsEnabled() {
+        return config.getBoolean("seasonal.april-fools.enabled", true);
+    }
+
+    @Override
+    public boolean isMinecraftAnniversaryEnabled() {
+        return config.getBoolean("seasonal.minecraft-anniversary.enabled", true);
+    }
+
+    @Override
+    public boolean isSummerSolsticeEnabled() {
+        return config.getBoolean("seasonal.summer-solstice.enabled", true);
+    }
+
+    @Override
+    public boolean isChristmasEnabled() {
+        return config.getBoolean("seasonal.christmas.enabled", true);
+    }
+
+    @Override
+    public boolean isChristmasAdventMessagesEnabled() {
+        return config.getBoolean("seasonal.christmas.advent-messages", true);
+    }
+
+    @Override
+    public boolean isChristmasBellEnabled() {
+        return config.getBoolean("seasonal.christmas.bell-on-countdown", true);
+    }
+
+    @Override
+    public String getChristmasDayCommand() {
+        return config.getString("seasonal.christmas.day-command", "");
+    }
+
+    @Override
+    public boolean isNewYearEnabled() {
+        return config.getBoolean("seasonal.new-year.enabled", true);
+    }
+
+    @Override
+    public int getNewYearCountdownSeconds() {
+        return Math.max(0, Math.min(60, config.getInt("seasonal.new-year.countdown-seconds", 10)));
+    }
+
+    @Override
+    public boolean isNewYearFireworksEnabled() {
+        return config.getBoolean("seasonal.new-year.fireworks-for-admins", true);
+    }
+
+    @Override
+    public boolean isNewYearYearReviewEnabled() {
+        return config.getBoolean("seasonal.new-year.year-in-review", true);
+    }
+
+    @Override
+    public boolean isFestivalPostponeEnabled() {
+        return config.getBoolean("seasonal.festival-postpone.enabled", true);
+    }
+
+    @Override
+    public int getFestivalPostponeMinutes() {
+        return Math.max(1, Math.min(1440, config.getInt("seasonal.festival-postpone.minutes", 300)));
+    }
+
+    @Override
+    public FestivalPostponeScope getFestivalPostponeScope() {
+        return FestivalPostponeScope.parse(config.getString("seasonal.festival-postpone.apply-to", "first"));
+    }
+
+    @Override
+    public String getUpdateSource() {
+        return config.getString("updates.source", "auto");
+    }
+
+    @Override
+    public int getUpdateCheckIntervalHours() {
+        return Math.max(1, Math.min(168, config.getInt("updates.check-interval-hours", 6)));
+    }
+
+    @Override
+    public boolean isAnnounceDiscordEnabled() {
+        return config.getBoolean("advanced.announce-discord", true);
     }
 
     public FileConfiguration getRawConfig() {

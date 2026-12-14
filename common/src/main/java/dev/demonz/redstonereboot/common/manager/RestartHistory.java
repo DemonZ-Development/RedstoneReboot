@@ -4,13 +4,17 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Supplier;
 
 public class RestartHistory {
@@ -113,6 +117,80 @@ public class RestartHistory {
         }
     }
 
+    public synchronized boolean hasFestivalPostponedOn(LocalDate date) {
+        if (date == null) {
+            return false;
+        }
+        for (Entry entry : memory) {
+            if ("FESTIVAL_POSTPONED".equals(entry.type) && date.equals(entry.time.toLocalDate())) {
+                return true;
+            }
+        }
+        if (logFile == null || !Files.exists(logFile)) {
+            return false;
+        }
+        String marker = date.toString() + " | FESTIVAL_POSTPONED |";
+        try {
+            for (String line : Files.readAllLines(logFile)) {
+                if (line.startsWith(marker)) {
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    public synchronized String summarizeYear(int year) {
+        List<String> lines = readLogLines();
+        int executed = 0;
+        int emergencies = 0;
+        int cancelled = 0;
+        Map<String, Integer> reasons = new HashMap<>();
+        for (String line : lines) {
+            String[] parts = line.split("\\s*\\|\\s*", 4);
+            if (parts.length < 3 || !parts[0].startsWith(String.valueOf(year))) {
+                continue;
+            }
+            String type = parts[1].trim();
+            String reason = parts[2].startsWith("reason=")
+                ? parts[2].substring("reason=".length()).trim()
+                : parts[2].trim();
+            if ("EXECUTED".equals(type)) {
+                executed++;
+                reasons.merge(reason, 1, Integer::sum);
+            }
+            if (reason.contains("Emergency")) {
+                emergencies++;
+            }
+            if ("CANCELLED".equals(type)) {
+                cancelled++;
+            }
+        }
+        String mostCommon = reasons.entrySet().stream()
+            .max(Comparator.comparingInt(Map.Entry::getValue))
+            .map(Map.Entry::getKey)
+            .orElse("None");
+        return "Year review " + year + ": restarts=" + executed
+            + ", emergencies=" + emergencies
+            + ", cancelled=" + cancelled
+            + ", most common reason=" + mostCommon;
+    }
+
+    private List<String> readLogLines() {
+        if (logFile != null && Files.exists(logFile)) {
+            try {
+                return Files.readAllLines(logFile);
+            } catch (Exception ignored) {
+            }
+        }
+        List<String> lines = new ArrayList<>();
+        for (Entry entry : memory) {
+            lines.add(entry.toLogLine());
+        }
+        return lines;
+    }
+
     public synchronized List<Entry> getRecent(int limit) {
         List<Entry> all = new ArrayList<>(memory);
         if (limit <= 0 || limit >= all.size()) {
@@ -133,6 +211,14 @@ public class RestartHistory {
             this.reason = reason;
             this.initiator = initiator;
         }
+
+        public ZonedDateTime getTime() { return time; }
+
+        public String getType() { return type; }
+
+        public String getReason() { return reason; }
+
+        public String getInitiator() { return initiator; }
 
         public String toLogLine() {
             return FORMAT.format(time) + " | " + type + " | reason=" + reason + " | initiator=" + initiator;

@@ -66,6 +66,7 @@ public final class RedstoneRebootForgeMod extends AbstractBootstrapServerPlatfor
             try {
                 core.onEnable();
                 startPlatformMonitoring();
+                core.printStartupFooter();
             } catch (Exception onEnableException) {
                 getLogger().severe("Failed to enable RedstoneReboot core: " + onEnableException.getMessage());
             }
@@ -87,22 +88,23 @@ public final class RedstoneRebootForgeMod extends AbstractBootstrapServerPlatfor
 
     private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
-            greetHalloween(player);
+            greetSeasonalPlayer(player);
         }
     }
 
-    private void greetHalloween(net.minecraft.server.level.ServerPlayer player) {
+    private void greetSeasonalPlayer(net.minecraft.server.level.ServerPlayer player) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (core != null && server != null && server.getPlayerList().isOp(player.getGameProfile())) {
-            core.greetHalloween(player.getUUID(), message ->
-                player.sendSystemMessage(Component.literal("[RedstoneReboot] " + message)));
+        if (core != null && server != null) {
+            boolean admin = server.getPlayerList().isOp(player.getGameProfile());
+            core.greetSeasonalPlayer(player.getUUID(), admin, message ->
+                player.sendSystemMessage(Component.literal("[RedstoneReboot] ").append(parseLegacyComponent(message))));
         }
     }
 
     @Override
-    public void notifyHalloweenOperators() {
+    public void notifySeasonalAdmins() {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server != null) server.getPlayerList().getPlayers().forEach(this::greetHalloween);
+        if (server != null) server.getPlayerList().getPlayers().forEach(this::greetSeasonalPlayer);
     }
 
     @Override

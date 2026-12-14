@@ -1,4 +1,5 @@
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, Utc};
+use chrono_tz::Tz;
 use std::collections::VecDeque;
 use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, BufReader, Write};
@@ -152,7 +153,17 @@ impl RestartHistory {
         reason: &str,
         initiator: &str,
     ) -> io::Result<HistoryEntry> {
-        let entry = HistoryEntry::new(Utc::now(), event_type, reason, initiator);
+        self.record_at(Utc::now(), event_type, reason, initiator)
+    }
+
+    pub fn record_at(
+        &mut self,
+        time: DateTime<Utc>,
+        event_type: &str,
+        reason: &str,
+        initiator: &str,
+    ) -> io::Result<HistoryEntry> {
+        let entry = HistoryEntry::new(time, event_type, reason, initiator);
         self.push_entry(entry.clone());
 
         if let Some(parent) = self.log_file.parent() {
@@ -166,6 +177,63 @@ impl RestartHistory {
 
         writeln!(file, "{}", entry.to_log_line())?;
         Ok(entry)
+    }
+
+    pub fn has_festival_postponed_on(&self, date: NaiveDate, timezone: &Tz) -> bool {
+        self.entries.iter().any(|entry| {
+            entry.event_type == "FESTIVAL_POSTPONED"
+                && entry.time.with_timezone(timezone).date_naive() == date
+        })
+    }
+
+    pub fn summarize_year(&self, year: i32) -> String {
+        let mut executed = 0usize;
+        let mut emergencies = 0usize;
+        let mut cancelled = 0usize;
+        let mut reasons: std::collections::HashMap<String, usize> =
+            std::collections::HashMap::new();
+
+        for entry in self.all_entries() {
+            if entry.time.year() != year {
+                continue;
+            }
+            if entry.event_type == "EXECUTED" {
+                executed += 1;
+                *reasons.entry(entry.reason.clone()).or_insert(0) += 1;
+            }
+            if entry.reason.contains("Emergency") {
+                emergencies += 1;
+            }
+            if entry.event_type == "CANCELLED" {
+                cancelled += 1;
+            }
+        }
+
+        let most_common = reasons
+            .into_iter()
+            .max_by_key(|(_, count)| *count)
+            .map(|(reason, _)| reason)
+            .unwrap_or_else(|| "None".to_string());
+        format!(
+            "Year review {}: restarts={}, emergencies={}, cancelled={}, most common reason={}",
+            year, executed, emergencies, cancelled, most_common
+        )
+    }
+
+    fn all_entries(&self) -> Vec<HistoryEntry> {
+        if self.log_file.exists()
+            && let Ok(file) = fs::File::open(&self.log_file)
+        {
+            let entries: Vec<HistoryEntry> = BufReader::new(file)
+                .lines()
+                .map_while(Result::ok)
+                .filter_map(|line| HistoryEntry::parse_log_line(&line))
+                .collect();
+            if !entries.is_empty() {
+                return entries;
+            }
+        }
+        self.entries.iter().cloned().collect()
     }
 
     pub fn recent(&self, limit: usize) -> Vec<HistoryEntry> {

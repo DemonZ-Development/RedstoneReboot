@@ -93,6 +93,30 @@ public class BrigadierCommand {
                 return 1;
             }));
 
+        reboot.then(LiteralArgumentBuilder.<S>literal("holiday")
+            .requires(src -> {
+                CommandProcessor.CommandSender sender = factory.create(src);
+                return sender.hasPermission("redstonereboot.holiday")
+                    || sender.hasPermission("redstonereboot.status")
+                    || sender.hasPermission("redstonereboot.use");
+            })
+            .executes(ctx -> {
+                processor.processHoliday(factory.create(ctx.getSource()));
+                return 1;
+            }));
+
+        reboot.then(LiteralArgumentBuilder.<S>literal("checkupdate")
+            .requires(src -> {
+                CommandProcessor.CommandSender sender = factory.create(src);
+                return sender.hasPermission("redstonereboot.checkupdate")
+                    || sender.hasPermission("redstonereboot.status")
+                    || sender.hasPermission("redstonereboot.use");
+            })
+            .executes(ctx -> {
+                processor.processCheckUpdate(factory.create(ctx.getSource()));
+                return 1;
+            }));
+
         reboot.then(LiteralArgumentBuilder.<S>literal("dump")
             .requires(src -> factory.create(src).hasPermission("redstonereboot.dump"))
             .executes(ctx -> {

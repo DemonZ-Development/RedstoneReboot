@@ -7,8 +7,12 @@ import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.FireworkEffect;
 import org.bukkit.Sound;
+import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.meta.FireworkMeta;
 
 import java.time.Duration;
 import java.util.List;
@@ -199,6 +203,46 @@ public class AlertManager {
         }
 
         playConfiguredSound(recipients);
+    }
+
+    public void playSeasonalBell() {
+        if (!configManager.isAlertsEnabled()) {
+            return;
+        }
+        for (Player player : getNotificationRecipients()) {
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 1.0f);
+        }
+    }
+
+    public void celebrateNewYear() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!permissionManager.hasAdminPermission(player)) {
+                continue;
+            }
+            try {
+                player.playSound(player.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0f, 1.0f);
+                player.playSound(player.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1.0f, 1.0f);
+            } catch (Exception ignored) {
+            }
+            if (plugin.getTaskScheduler() != null && plugin.getTaskScheduler().isFolia()) {
+                continue;
+            }
+            try {
+                int offset = Math.floorMod(player.getName().hashCode(), 5) - 2;
+                Firework firework = player.getWorld().spawn(
+                    player.getLocation().add(offset, 2, offset), Firework.class);
+                FireworkMeta meta = firework.getFireworkMeta();
+                meta.addEffect(FireworkEffect.builder()
+                    .withColor(Color.RED, Color.YELLOW, Color.AQUA)
+                    .withFade(Color.WHITE)
+                    .with(FireworkEffect.Type.BALL_LARGE)
+                    .trail(true)
+                    .build());
+                meta.setPower(1);
+                firework.setFireworkMeta(meta);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private List<Player> getNotificationRecipients() {

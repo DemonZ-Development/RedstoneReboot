@@ -1,0 +1,7 @@
+New in RedstoneReboot 1.6.8:
+- Seasonal events all year: Valentine's Day, April Fools' Day, Minecraft Anniversary, Summer Solstice, Halloween, Christmas, and New Year.
+- Christmas bell chime added to countdown alerts, plus a festival restart grace on December 25 and January 1.
+- New Year countdown, admin fireworks, and a year-in-review summary.
+- Update checks now use demonz.org for your exact platform alongside Modrinth.
+- /reboot holiday and /reboot checkupdate commands.
+Full details: https://demonz.org/projects/redstonereboot

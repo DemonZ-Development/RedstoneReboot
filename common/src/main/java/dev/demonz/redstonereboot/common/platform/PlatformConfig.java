@@ -1,5 +1,8 @@
 package dev.demonz.redstonereboot.common.platform;
 
+import dev.demonz.redstonereboot.common.seasonal.FestivalGreetingMode;
+import dev.demonz.redstonereboot.common.seasonal.FestivalPostponeScope;
+
 import java.time.ZoneId;
 import java.util.List;
 
@@ -72,4 +75,46 @@ public interface PlatformConfig {
     default String getDiscordUsername() { return "RedstoneReboot"; }
 
     default String getRestartHistoryFile() { return "logs/redstonereboot/restarts.log"; }
+
+    default boolean isSeasonalEnabled() { return true; }
+
+    default FestivalGreetingMode getSeasonalGreetingMode() { return FestivalGreetingMode.ADMINS; }
+
+    default boolean isHalloweenEnabled() { return true; }
+
+    default boolean isValentinesDayEnabled() { return true; }
+
+    default boolean isAprilFoolsEnabled() { return true; }
+
+    default boolean isMinecraftAnniversaryEnabled() { return true; }
+
+    default boolean isSummerSolsticeEnabled() { return true; }
+
+    default boolean isChristmasEnabled() { return true; }
+
+    default boolean isChristmasAdventMessagesEnabled() { return true; }
+
+    default boolean isChristmasBellEnabled() { return true; }
+
+    default String getChristmasDayCommand() { return ""; }
+
+    default boolean isNewYearEnabled() { return true; }
+
+    default int getNewYearCountdownSeconds() { return 10; }
+
+    default boolean isNewYearFireworksEnabled() { return true; }
+
+    default boolean isNewYearYearReviewEnabled() { return true; }
+
+    default boolean isFestivalPostponeEnabled() { return true; }
+
+    default int getFestivalPostponeMinutes() { return 300; }
+
+    default FestivalPostponeScope getFestivalPostponeScope() { return FestivalPostponeScope.FIRST; }
+
+    default String getUpdateSource() { return "auto"; }
+
+    default int getUpdateCheckIntervalHours() { return 6; }
+
+    default boolean isAnnounceDiscordEnabled() { return true; }
 }

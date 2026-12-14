@@ -18,6 +18,6 @@ public final class RedstoneRebootFabric extends ModernServerPlatform implements 
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> registerCommands(dispatcher));
         ServerLifecycleEvents.SERVER_STARTED.register(this::started);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> stopping());
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> greetHalloween(handler.player));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> greetSeasonalPlayer(handler.player));
     }
 }

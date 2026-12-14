@@ -1,12 +1,41 @@
 package dev.demonz.redstonereboot.common.platform;
 
 import dev.demonz.redstonereboot.common.manager.RestartReason;
+import dev.demonz.redstonereboot.common.seasonal.SeasonalEventType;
 
 public interface ServerPlatform {
 
     void broadcastMessage(String message);
 
-    default void notifyHalloweenOperators() {
+    default void notifySeasonalAdmins() {
+    }
+
+    default void playSeasonalBell() {
+        executeConsole("execute as @a at @s run playsound minecraft:block.note_block.bell master @s ~ ~ ~ 1 1");
+    }
+
+    default void celebrateNewYear() {
+        executeConsole("execute as @a[permission.level=4] at @s run playsound minecraft:entity.firework_rocket.launch master @s ~ ~ ~ 1 1");
+        executeConsole("execute as @a[permission.level=4] at @s run playsound minecraft:entity.firework_rocket.blast master @s ~ ~ ~ 1 1");
+    }
+
+    default void sendFestivalPostponedAlert(SeasonalEventType event, int delayMinutes) {
+        String holidayName = event == SeasonalEventType.CHRISTMAS ? "Merry Christmas!" : "Happy New Year!";
+        int minutes = Math.max(1, delayMinutes);
+        String message = "\u00A7a\u00A7l" + holidayName + "\u00A7e The scheduled restart has been postponed by "
+            + minutes + " minutes.";
+        broadcastMessage(message);
+        broadcastTitle("\u00A7a\u00A7l" + holidayName, "\u00A7eRestart postponed by " + minutes + " minutes");
+        broadcastActionBar(message);
+        try {
+            dev.demonz.redstonereboot.common.api.RedstoneRebootAPI api = dev.demonz.redstonereboot.common.api.RedstoneRebootAPI.getInstance();
+            if (api != null) {
+                api.dispatchMessage(new dev.demonz.redstonereboot.common.api.MessageContext(
+                    dev.demonz.redstonereboot.common.api.MessageContext.Type.POSTPONED,
+                    minutes * 60, null, "Festival System", message, holidayName, "Restart postponed",
+                    System.currentTimeMillis(), getPlatformName(), getMinecraftVersion()));
+            }
+        } catch (Exception ignored) {}
     }
 
     void broadcastTitle(String title, String subtitle);

@@ -10,14 +10,18 @@ import dev.demonz.redstonereboot.common.platform.ServerPlatform;
 import dev.demonz.redstonereboot.common.schedule.RestartScheduleCalculator;
 import dev.demonz.redstonereboot.common.scheduler.PlatformTaskScheduler;
 import dev.demonz.redstonereboot.common.scheduler.ScheduledTaskHandle;
+import dev.demonz.redstonereboot.common.seasonal.SeasonalDatePolicy;
+import dev.demonz.redstonereboot.common.seasonal.SeasonalEventType;
 
 import java.nio.file.Path;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -49,6 +53,8 @@ public class RestartManager {
     private long countdownGeneration;
     private volatile long lockoutEndTime = 0;
     private volatile ScheduledTaskHandle controllerSafetyTask;
+    private volatile LocalDate festivalPostponeAppliedDate;
+    private volatile boolean festivalPostponedRestart;
 
     public RestartManager(Logger logger, ServerPlatform platform, PlatformTaskScheduler scheduler, PlatformConfig config, BackendRegistry backendRegistry, Path dataFolder) {
         this(logger, platform, scheduler, config, backendRegistry, () -> ZonedDateTime.now(config.getZoneId()), dataFolder);
@@ -86,6 +92,10 @@ public class RestartManager {
         this.nowSupplier = nowSupplier;
         String historyFile = (config != null) ? config.getRestartHistoryFile() : "logs/redstonereboot/restarts.log";
         this.history = new RestartHistory(dataFolder, historyFile, nowSupplier);
+        ZonedDateTime now = currentTime();
+        if (now != null && history.hasFestivalPostponedOn(now.toLocalDate())) {
+            festivalPostponeAppliedDate = now.toLocalDate();
+        }
     }
 
     public void initialize() {
@@ -236,6 +246,17 @@ public class RestartManager {
         }
 
         platform.sendRestartAlert(seconds, currentRestartReason);
+        if (shouldPlaySeasonalBell()) {
+            platform.playSeasonalBell();
+        }
+    }
+
+    private boolean shouldPlaySeasonalBell() {
+        if (!config.isSeasonalEnabled() || !config.isChristmasEnabled() || !config.isChristmasBellEnabled()) {
+            return false;
+        }
+        ZonedDateTime now = currentTime();
+        return now != null && SeasonalDatePolicy.isChristmasSeason(now.toLocalDate());
     }
 
     private void executeRestart() {
@@ -249,9 +270,15 @@ public class RestartManager {
             return;
         }
 
-        final long currentGeneration = restartGeneration.incrementAndGet();
         RestartReason reason = currentRestartReason;
         String initiator = restartInitiator;
+        if (tryApplyFestivalPostpone(reason, initiator)) {
+            restartExecuting.set(false);
+            return;
+        }
+        festivalPostponedRestart = false;
+
+        final long currentGeneration = restartGeneration.incrementAndGet();
         RestartBackend backend = backendRegistry.getActiveBackend();
 
         cancelCurrentCountdown(false);
@@ -297,6 +324,64 @@ public class RestartManager {
             logger.log(Level.SEVERE, "Failed to submit async restart execution task", exception);
             restartExecuting.set(false);
         }
+    }
+
+    private synchronized boolean tryApplyFestivalPostpone(RestartReason reason, String initiator) {
+        if (!config.isSeasonalEnabled() || !config.isFestivalPostponeEnabled()
+            || reason != RestartReason.SCHEDULED || festivalPostponedRestart) {
+            return false;
+        }
+
+        ZonedDateTime now = currentTime();
+        if (now == null) {
+            return false;
+        }
+        LocalDate date = now.toLocalDate();
+        Optional<SeasonalEventType> event = SeasonalDatePolicy.festivalEvent(date);
+        if (event.isEmpty() || !isSeasonalEventEnabled(event.get())) {
+            return false;
+        }
+        if (!config.getFestivalPostponeScope().isAll()) {
+            if (date.equals(festivalPostponeAppliedDate) || history.hasFestivalPostponedOn(date)) {
+                festivalPostponeAppliedDate = date;
+                return false;
+            }
+        }
+
+        int delayMinutes = Math.max(1, config.getFestivalPostponeMinutes());
+        cancelCurrentCountdown(false);
+        festivalPostponedRestart = true;
+        restartExecuting.set(false);
+        boolean scheduled = scheduleRestart(
+            Math.multiplyExact(delayMinutes, 60),
+            RestartReason.SCHEDULED,
+            "Festival System"
+        );
+        if (!scheduled) {
+            festivalPostponedRestart = false;
+            platform.sendPostponedAlert("Festival restart could not be rescheduled.");
+            return true;
+        }
+
+        festivalPostponeAppliedDate = date;
+        history.record("FESTIVAL_POSTPONED", reason.getDisplayName(), initiator);
+        logger.info(event.get().greeting() + " Scheduled restart postponed by " + delayMinutes + " minutes.");
+        if (config.isAlertsEnabled()) {
+            platform.sendFestivalPostponedAlert(event.get(), delayMinutes);
+        }
+        return true;
+    }
+
+    private boolean isSeasonalEventEnabled(SeasonalEventType event) {
+        return switch (event) {
+            case HALLOWEEN -> config.isHalloweenEnabled();
+            case VALENTINES_DAY -> config.isValentinesDayEnabled();
+            case APRIL_FOOLS -> config.isAprilFoolsEnabled();
+            case MINECRAFT_ANNIVERSARY -> config.isMinecraftAnniversaryEnabled();
+            case SUMMER_SOLSTICE -> config.isSummerSolsticeEnabled();
+            case CHRISTMAS -> config.isChristmasEnabled();
+            case NEW_YEAR -> config.isNewYearEnabled();
+        };
     }
 
     private void handleExecutionResult(BackendResult result, RestartReason reason, RestartBackend backend, String initiator) {
@@ -380,6 +465,7 @@ public class RestartManager {
         }
         currentRestartReason = RestartReason.UNKNOWN;
         restartInitiator = "System";
+        festivalPostponedRestart = false;
         secondsUntilRestart.set(-1);
     }
 
@@ -437,6 +523,12 @@ public class RestartManager {
         info.put("initiator", restartInitiator);
         info.put("timezone", config.getTimezone());
         info.put("secondsUntilRestart", secondsUntilRestart.get());
+        ZonedDateTime now = currentTime();
+        info.put("seasonalEvent", now == null
+            ? null
+            : SeasonalDatePolicy.activeEvent(now.toLocalDate()).map(Enum::name).orElse(null));
+        info.put("festivalPostponedRestart", festivalPostponedRestart);
+        info.put("festivalPostponeAppliedDate", festivalPostponeAppliedDate);
         return info;
     }
 

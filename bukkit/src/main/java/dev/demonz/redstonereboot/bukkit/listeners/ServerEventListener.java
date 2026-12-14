@@ -23,7 +23,7 @@ public class ServerEventListener implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        plugin.greetHalloween(event.getPlayer());
+        plugin.greetSeasonalPlayer(event.getPlayer());
         if (plugin.getPermissionManager() == null || !plugin.getPermissionManager().hasAdminPermission(event.getPlayer())) {
             return;
         }
@@ -47,9 +47,11 @@ public class ServerEventListener implements Listener {
 
         RedstoneRebootCore core = plugin.getCore();
         if (core != null && core.getUpdateChecker() != null && core.getUpdateChecker().hasUpdate()) {
+            String source = core.getUpdateChecker().getLatestSource();
             event.getPlayer().sendMessage(plugin.getConfigManager().getPrefix()
-                + " §aA new update for RedstoneReboot is available on Modrinth! Latest: v"
-                + core.getUpdateChecker().getLatestVersion());
+                + " §aA new update for RedstoneReboot is available"
+                + (source == null || source.isBlank() ? "" : " on " + source)
+                + "! Latest: v" + core.getUpdateChecker().getLatestVersion());
         }
     }
 }

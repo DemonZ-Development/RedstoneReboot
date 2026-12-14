@@ -139,7 +139,109 @@ impl Default for AlertsConfig {
     }
 }
 
-pub const CURRENT_CONFIG_VERSION: u32 = 4;
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "kebab-case", default)]
+pub struct SimpleSeasonalEventConfig {
+    pub enabled: bool,
+}
+
+impl Default for SimpleSeasonalEventConfig {
+    fn default() -> Self {
+        Self { enabled: true }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "kebab-case", default)]
+pub struct ChristmasSeasonalConfig {
+    pub enabled: bool,
+    pub advent_messages: bool,
+    pub bell_on_countdown: bool,
+    pub day_command: String,
+}
+
+impl Default for ChristmasSeasonalConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            advent_messages: true,
+            bell_on_countdown: true,
+            day_command: String::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "kebab-case", default)]
+pub struct NewYearSeasonalConfig {
+    pub enabled: bool,
+    pub countdown_seconds: u32,
+    pub fireworks_for_admins: bool,
+    pub year_in_review: bool,
+}
+
+impl Default for NewYearSeasonalConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            countdown_seconds: 10,
+            fireworks_for_admins: true,
+            year_in_review: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "kebab-case", default)]
+pub struct FestivalPostponeConfig {
+    pub enabled: bool,
+    pub minutes: u32,
+    pub apply_to: String,
+}
+
+impl Default for FestivalPostponeConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            minutes: 300,
+            apply_to: "first".to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "kebab-case", default)]
+pub struct SeasonalConfig {
+    pub enabled: bool,
+    pub greeting: String,
+    pub halloween: SimpleSeasonalEventConfig,
+    pub valentines_day: SimpleSeasonalEventConfig,
+    pub april_fools: SimpleSeasonalEventConfig,
+    pub minecraft_anniversary: SimpleSeasonalEventConfig,
+    pub summer_solstice: SimpleSeasonalEventConfig,
+    pub christmas: ChristmasSeasonalConfig,
+    pub new_year: NewYearSeasonalConfig,
+    pub festival_postpone: FestivalPostponeConfig,
+}
+
+impl Default for SeasonalConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            greeting: "admins".to_string(),
+            halloween: SimpleSeasonalEventConfig::default(),
+            valentines_day: SimpleSeasonalEventConfig::default(),
+            april_fools: SimpleSeasonalEventConfig::default(),
+            minecraft_anniversary: SimpleSeasonalEventConfig::default(),
+            summer_solstice: SimpleSeasonalEventConfig::default(),
+            christmas: ChristmasSeasonalConfig::default(),
+            new_year: NewYearSeasonalConfig::default(),
+            festival_postpone: FestivalPostponeConfig::default(),
+        }
+    }
+}
+
+pub const CURRENT_CONFIG_VERSION: u32 = 5;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "kebab-case", default)]
@@ -148,6 +250,7 @@ pub struct AdvancedConfig {
     pub shutdown_delay_ticks: u32,
     pub backup_on_migration: bool,
     pub check_updates: bool,
+    pub announce_discord: bool,
 }
 
 impl Default for AdvancedConfig {
@@ -157,6 +260,7 @@ impl Default for AdvancedConfig {
             shutdown_delay_ticks: 60,
             backup_on_migration: true,
             check_updates: true,
+            announce_discord: true,
         }
     }
 }
@@ -189,6 +293,7 @@ pub struct PluginConfig {
     pub alerts: AlertsConfig,
     pub advanced: AdvancedConfig,
     pub backend: BackendConfig,
+    pub seasonal: SeasonalConfig,
     pub config_version: u32,
 }
 
@@ -200,6 +305,7 @@ impl Default for PluginConfig {
             alerts: AlertsConfig::default(),
             advanced: AdvancedConfig::default(),
             backend: BackendConfig::default(),
+            seasonal: SeasonalConfig::default(),
             config_version: CURRENT_CONFIG_VERSION,
         }
     }
@@ -231,8 +337,8 @@ impl PluginConfig {
             .and_then(|v| v.as_u64())
             .unwrap_or(1) as u32;
 
-        let mut config: PluginConfig = serde_yaml::from_value(raw_value.clone())
-            .or_else(|_| Self::load_from_str(&content))?;
+        let mut config: PluginConfig =
+            serde_yaml::from_value(raw_value.clone()).or_else(|_| Self::load_from_str(&content))?;
 
         if detected_version < CURRENT_CONFIG_VERSION {
             let backup_enabled = raw_value

@@ -4,6 +4,8 @@ import dev.demonz.redstonereboot.common.RedstoneRebootCore;
 import dev.demonz.redstonereboot.common.monitor.PlatformLoadMonitor;
 import dev.demonz.redstonereboot.common.scheduler.JavaPlatformScheduler;
 import dev.demonz.redstonereboot.common.scheduler.PlatformTaskScheduler;
+import dev.demonz.redstonereboot.common.seasonal.FestivalGreetingMode;
+import dev.demonz.redstonereboot.common.seasonal.FestivalPostponeScope;
 import dev.demonz.redstonereboot.common.text.LegacyTextUtil;
 
 import java.io.IOException;
@@ -25,7 +27,7 @@ import java.util.logging.Logger;
 
 public abstract class AbstractBootstrapServerPlatform implements ServerPlatform {
 
-    public static final int CURRENT_MOD_CONFIG_VERSION = 3;
+    public static final int CURRENT_MOD_CONFIG_VERSION = 4;
 
     private final Logger logger;
     private final String platformName;
@@ -180,6 +182,40 @@ public abstract class AbstractBootstrapServerPlatform implements ServerPlatform 
             if (historyFile != null && !historyFile.isBlank()) {
                 config.setRestartHistoryFile(historyFile.trim());
             }
+
+            applyBoolean(props, "seasonal-enabled", config::setSeasonalEnabled);
+            String greetingMode = props.getProperty("seasonal-greeting");
+            if (greetingMode != null) {
+                config.setSeasonalGreetingMode(FestivalGreetingMode.parse(greetingMode));
+            }
+            applyBoolean(props, "seasonal-halloween-enabled", config::setHalloweenEnabled);
+            applyBoolean(props, "seasonal-valentines-day-enabled", config::setValentinesDayEnabled);
+            applyBoolean(props, "seasonal-april-fools-enabled", config::setAprilFoolsEnabled);
+            applyBoolean(props, "seasonal-minecraft-anniversary-enabled", config::setMinecraftAnniversaryEnabled);
+            applyBoolean(props, "seasonal-summer-solstice-enabled", config::setSummerSolsticeEnabled);
+            applyBoolean(props, "seasonal-christmas-enabled", config::setChristmasEnabled);
+            applyBoolean(props, "seasonal-christmas-advent-messages", config::setChristmasAdventMessagesEnabled);
+            applyBoolean(props, "seasonal-christmas-bell", config::setChristmasBellEnabled);
+            String christmasCommand = props.getProperty("seasonal-christmas-day-command");
+            if (christmasCommand != null) {
+                config.setChristmasDayCommand(christmasCommand.trim());
+            }
+            applyBoolean(props, "seasonal-new-year-enabled", config::setNewYearEnabled);
+            applyInteger(props, "seasonal-new-year-countdown-seconds", value -> config.setNewYearCountdownSeconds(clamp(value, 0, 60)));
+            applyBoolean(props, "seasonal-new-year-fireworks", config::setNewYearFireworksEnabled);
+            applyBoolean(props, "seasonal-new-year-year-review", config::setNewYearYearReviewEnabled);
+            applyBoolean(props, "festival-postpone-enabled", config::setFestivalPostponeEnabled);
+            applyInteger(props, "festival-postpone-minutes", value -> config.setFestivalPostponeMinutes(clamp(value, 1, 1440)));
+            String postponeScope = props.getProperty("festival-postpone-apply-to");
+            if (postponeScope != null) {
+                config.setFestivalPostponeScope(FestivalPostponeScope.parse(postponeScope));
+            }
+            String updateSource = props.getProperty("update-source");
+            if (updateSource != null && !updateSource.isBlank()) {
+                config.setUpdateSource(updateSource.trim());
+            }
+            applyInteger(props, "update-check-interval-hours", value -> config.setUpdateCheckIntervalHours(clamp(value, 1, 168)));
+            applyBoolean(props, "announce-discord", config::setAnnounceDiscordEnabled);
         } catch (IOException exception) {
             logger.warning("Failed to load config: " + exception.getMessage());
         }
@@ -461,6 +497,27 @@ public abstract class AbstractBootstrapServerPlatform implements ServerPlatform 
         props.setProperty("discord-webhook-url", "");
         props.setProperty("discord-username", "RedstoneReboot");
         props.setProperty("history-file", "logs/redstonereboot/restarts.log");
+        props.setProperty("seasonal-enabled", "true");
+        props.setProperty("seasonal-greeting", "admins");
+        props.setProperty("seasonal-halloween-enabled", "true");
+        props.setProperty("seasonal-valentines-day-enabled", "true");
+        props.setProperty("seasonal-april-fools-enabled", "true");
+        props.setProperty("seasonal-minecraft-anniversary-enabled", "true");
+        props.setProperty("seasonal-summer-solstice-enabled", "true");
+        props.setProperty("seasonal-christmas-enabled", "true");
+        props.setProperty("seasonal-christmas-advent-messages", "true");
+        props.setProperty("seasonal-christmas-bell", "true");
+        props.setProperty("seasonal-christmas-day-command", "");
+        props.setProperty("seasonal-new-year-enabled", "true");
+        props.setProperty("seasonal-new-year-countdown-seconds", "10");
+        props.setProperty("seasonal-new-year-fireworks", "true");
+        props.setProperty("seasonal-new-year-year-review", "true");
+        props.setProperty("festival-postpone-enabled", "true");
+        props.setProperty("festival-postpone-minutes", "300");
+        props.setProperty("festival-postpone-apply-to", "first");
+        props.setProperty("update-source", "auto");
+        props.setProperty("update-check-interval-hours", "6");
+        props.setProperty("announce-discord", "true");
 
         try (OutputStream out = Files.newOutputStream(configPath)) {
             out.write(("# config-version: " + CURRENT_MOD_CONFIG_VERSION + " (do not edit manually)\n").getBytes());
@@ -522,6 +579,29 @@ public abstract class AbstractBootstrapServerPlatform implements ServerPlatform 
         }
         if (oldVersion < 3) {
             props.putIfAbsent("history-file", "logs/redstonereboot/restarts.log");
+        }
+        if (oldVersion < 4) {
+            props.putIfAbsent("seasonal-enabled", "true");
+            props.putIfAbsent("seasonal-greeting", "admins");
+            props.putIfAbsent("seasonal-halloween-enabled", "true");
+            props.putIfAbsent("seasonal-valentines-day-enabled", "true");
+            props.putIfAbsent("seasonal-april-fools-enabled", "true");
+            props.putIfAbsent("seasonal-minecraft-anniversary-enabled", "true");
+            props.putIfAbsent("seasonal-summer-solstice-enabled", "true");
+            props.putIfAbsent("seasonal-christmas-enabled", "true");
+            props.putIfAbsent("seasonal-christmas-advent-messages", "true");
+            props.putIfAbsent("seasonal-christmas-bell", "true");
+            props.putIfAbsent("seasonal-christmas-day-command", "");
+            props.putIfAbsent("seasonal-new-year-enabled", "true");
+            props.putIfAbsent("seasonal-new-year-countdown-seconds", "10");
+            props.putIfAbsent("seasonal-new-year-fireworks", "true");
+            props.putIfAbsent("seasonal-new-year-year-review", "true");
+            props.putIfAbsent("festival-postpone-enabled", "true");
+            props.putIfAbsent("festival-postpone-minutes", "300");
+            props.putIfAbsent("festival-postpone-apply-to", "first");
+            props.putIfAbsent("update-source", "auto");
+            props.putIfAbsent("update-check-interval-hours", "6");
+            props.putIfAbsent("announce-discord", "true");
         }
         props.setProperty("config-version", String.valueOf(CURRENT_MOD_CONFIG_VERSION));
 
@@ -630,5 +710,26 @@ public abstract class AbstractBootstrapServerPlatform implements ServerPlatform 
         target.setDiscordWebhookUrl(source.getDiscordWebhookUrl());
         target.setDiscordUsername(source.getDiscordUsername());
         target.setRestartHistoryFile(source.getRestartHistoryFile());
+        target.setSeasonalEnabled(source.isSeasonalEnabled());
+        target.setSeasonalGreetingMode(source.getSeasonalGreetingMode());
+        target.setHalloweenEnabled(source.isHalloweenEnabled());
+        target.setValentinesDayEnabled(source.isValentinesDayEnabled());
+        target.setAprilFoolsEnabled(source.isAprilFoolsEnabled());
+        target.setMinecraftAnniversaryEnabled(source.isMinecraftAnniversaryEnabled());
+        target.setSummerSolsticeEnabled(source.isSummerSolsticeEnabled());
+        target.setChristmasEnabled(source.isChristmasEnabled());
+        target.setChristmasAdventMessagesEnabled(source.isChristmasAdventMessagesEnabled());
+        target.setChristmasBellEnabled(source.isChristmasBellEnabled());
+        target.setChristmasDayCommand(source.getChristmasDayCommand());
+        target.setNewYearEnabled(source.isNewYearEnabled());
+        target.setNewYearCountdownSeconds(source.getNewYearCountdownSeconds());
+        target.setNewYearFireworksEnabled(source.isNewYearFireworksEnabled());
+        target.setNewYearYearReviewEnabled(source.isNewYearYearReviewEnabled());
+        target.setFestivalPostponeEnabled(source.isFestivalPostponeEnabled());
+        target.setFestivalPostponeMinutes(source.getFestivalPostponeMinutes());
+        target.setFestivalPostponeScope(source.getFestivalPostponeScope());
+        target.setUpdateSource(source.getUpdateSource());
+        target.setUpdateCheckIntervalHours(source.getUpdateCheckIntervalHours());
+        target.setAnnounceDiscordEnabled(source.isAnnounceDiscordEnabled());
     }
 }

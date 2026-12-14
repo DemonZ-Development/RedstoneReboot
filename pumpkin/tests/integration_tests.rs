@@ -5,7 +5,9 @@ use redstonereboot_pumpkin::backend::{BackendManager, BackendState, BackendType}
 use redstonereboot_pumpkin::commands::{BufferSender, CommandProcessor};
 use redstonereboot_pumpkin::config::PluginConfig;
 use redstonereboot_pumpkin::history::{HistoryEntry, RestartHistory};
-use redstonereboot_pumpkin::manager::{RestartManager, RestartReason, TickAction};
+use redstonereboot_pumpkin::manager::{
+    RestartManager, RestartReason, SeasonalEventKind, TickAction,
+};
 use redstonereboot_pumpkin::schedule::RestartScheduleCalculator;
 use std::fs;
 use std::path::PathBuf;
@@ -490,7 +492,7 @@ fn test_load_bukkit_config_yml() {
         assert_eq!(loaded.scheduled_restarts.timezone, "Europe/London");
         assert_eq!(loaded.scheduled_restarts.warning_time, 300);
         assert_eq!(loaded.advanced.shutdown_delay_ticks, 60);
-        assert_eq!(loaded.config_version, 4);
+        assert_eq!(loaded.config_version, 5);
     }
 }
 
@@ -633,11 +635,14 @@ config-version: 1
     fs::write(&config_path, legacy_yaml).unwrap();
 
     let migrated = PluginConfig::load_and_migrate(&config_path).unwrap();
-    assert_eq!(migrated.config_version, 4);
+    assert_eq!(migrated.config_version, 5);
     assert_eq!(migrated.general.plugin_prefix, "§c[OldPrefix] ");
     assert!(migrated.general.debug_mode);
     assert_eq!(migrated.scheduled_restarts.times, vec!["04:00"]);
-    assert_eq!(migrated.advanced.history_file, "logs/redstonereboot/restarts.log");
+    assert_eq!(
+        migrated.advanced.history_file,
+        "logs/redstonereboot/restarts.log"
+    );
     assert!(migrated.advanced.check_updates);
     assert!(migrated.advanced.backup_on_migration);
 
@@ -647,8 +652,11 @@ config-version: 1
     assert!(backup_content.contains("config-version: 1"));
 
     let reloaded = PluginConfig::load_from_path(&config_path).unwrap();
-    assert_eq!(reloaded.config_version, 4);
-    assert_eq!(reloaded.advanced.history_file, "logs/redstonereboot/restarts.log");
+    assert_eq!(reloaded.config_version, 5);
+    assert_eq!(
+        reloaded.advanced.history_file,
+        "logs/redstonereboot/restarts.log"
+    );
 }
 
 #[test]
@@ -667,12 +675,170 @@ config-version: 3
     fs::write(&config_path, v3_yaml).unwrap();
 
     let migrated = PluginConfig::load_and_migrate(&config_path).unwrap();
-    assert_eq!(migrated.config_version, 4);
+    assert_eq!(migrated.config_version, 5);
     assert_eq!(migrated.advanced.shutdown_delay_ticks, 40);
-    assert_eq!(migrated.advanced.history_file, "logs/redstonereboot/restarts.log");
+    assert_eq!(
+        migrated.advanced.history_file,
+        "logs/redstonereboot/restarts.log"
+    );
 
     let backup_file = dir.path().join("config.yml.v3.backup");
     assert!(backup_file.exists());
+}
+
+fn fixed_manager(
+    mut cfg: PluginConfig,
+    dir: &tempfile::TempDir,
+    fixed: DateTime<Tz>,
+) -> RestartManager {
+    cfg.scheduled_restarts.timezone = "UTC".to_string();
+    let history = RestartHistory::new(dir.path().join("restarts.log"));
+    let backend = BackendManager::new(&cfg.backend, dir.path().to_path_buf());
+    RestartManager::with_time_provider(
+        cfg,
+        history,
+        backend,
+        Arc::new(move || fixed.with_timezone(&chrono::Utc)),
+    )
+}
+
+#[test]
+fn test_festival_grace_postpones_scheduled_restart() {
+    let dir = tempdir().unwrap();
+    let fixed = Tz::UTC.with_ymd_and_hms(2026, 12, 25, 12, 0, 0).unwrap();
+    let manager = fixed_manager(PluginConfig::default(), &dir, fixed);
+
+    manager.schedule_restart(1, RestartReason::Scheduled, "Scheduled System");
+    let _ = manager.tick();
+    let action = manager.tick();
+
+    assert!(matches!(
+        action,
+        TickAction::FestivalPostponed {
+            event: SeasonalEventKind::Christmas,
+            delay_minutes: 300,
+            ..
+        }
+    ));
+    let status = manager.status();
+    assert!(status.is_restart_in_progress);
+    assert_eq!(status.seconds_remaining, 18000);
+    assert!(status.festival_postponed_restart);
+    assert!(
+        manager
+            .history()
+            .lock()
+            .unwrap()
+            .has_festival_postponed_on(NaiveDate::from_ymd_opt(2026, 12, 25).unwrap(), &Tz::UTC)
+    );
+}
+
+#[test]
+fn test_festival_grace_bypasses_manual_restart() {
+    let dir = tempdir().unwrap();
+    let fixed = Tz::UTC.with_ymd_and_hms(2027, 1, 1, 12, 0, 0).unwrap();
+    let manager = fixed_manager(PluginConfig::default(), &dir, fixed);
+
+    manager.schedule_restart(1, RestartReason::Manual, "Admin");
+    let _ = manager.tick();
+    assert_eq!(
+        manager.tick(),
+        TickAction::ExecuteShutdown {
+            reason: RestartReason::Manual,
+            initiator: "Admin".to_string()
+        }
+    );
+}
+
+#[test]
+fn test_seasonal_greeting_repeats_for_admins_on_festival_day() {
+    let dir = tempdir().unwrap();
+    let fixed = Tz::UTC.with_ymd_and_hms(2026, 12, 25, 12, 0, 0).unwrap();
+    let manager = fixed_manager(PluginConfig::default(), &dir, fixed);
+
+    assert_eq!(
+        manager.seasonal_greeting("admin", true),
+        Some("§a§lMerry Christmas! §7Hope your worlds stay cozy.".to_string())
+    );
+    assert_eq!(
+        manager.seasonal_greeting("admin", true),
+        Some("§a§lMerry Christmas! §7Hope your worlds stay cozy.".to_string())
+    );
+    assert_eq!(manager.seasonal_greeting("player", false), None);
+}
+
+#[test]
+fn test_seasonal_tick_announces_christmas_and_new_year_countdown() {
+    let dir = tempdir().unwrap();
+    let christmas = Tz::UTC.with_ymd_and_hms(2026, 12, 1, 12, 0, 0).unwrap();
+    let christmas_manager = fixed_manager(PluginConfig::default(), &dir, christmas);
+    assert_eq!(
+        christmas_manager.tick(),
+        TickAction::SeasonalConsole {
+            message: "Christmas in 24 days!".to_string()
+        }
+    );
+    assert_eq!(
+        christmas_manager.seasonal_countdown_line(),
+        Some("Christmas in 24 days!".to_string())
+    );
+    assert_eq!(
+        christmas_manager.tick(),
+        TickAction::SeasonalConsole {
+            message: "New Year in 31 days!".to_string()
+        }
+    );
+
+    let halloween_dir = tempdir().unwrap();
+    let halloween = Tz::UTC.with_ymd_and_hms(2026, 9, 30, 12, 0, 0).unwrap();
+    let halloween_manager = fixed_manager(PluginConfig::default(), &halloween_dir, halloween);
+    assert_eq!(
+        halloween_manager.tick(),
+        TickAction::SeasonalConsole {
+            message: "Halloween in 31 days!".to_string()
+        }
+    );
+
+    let christmas_wake_dir = tempdir().unwrap();
+    let christmas_wake = Tz::UTC.with_ymd_and_hms(2026, 11, 25, 12, 0, 0).unwrap();
+    let christmas_wake_manager =
+        fixed_manager(PluginConfig::default(), &christmas_wake_dir, christmas_wake);
+    assert_eq!(
+        christmas_wake_manager.tick(),
+        TickAction::SeasonalConsole {
+            message: "Christmas in 30 days!".to_string()
+        }
+    );
+
+    let valentines_dir = tempdir().unwrap();
+    let valentines = Tz::UTC.with_ymd_and_hms(2027, 1, 14, 12, 0, 0).unwrap();
+    let valentines_manager = fixed_manager(PluginConfig::default(), &valentines_dir, valentines);
+    assert_eq!(
+        valentines_manager.tick(),
+        TickAction::SeasonalConsole {
+            message: "Valentine's Day in 31 days!".to_string()
+        }
+    );
+
+    let anniversary_dir = tempdir().unwrap();
+    let anniversary = Tz::UTC.with_ymd_and_hms(2027, 4, 17, 12, 0, 0).unwrap();
+    let anniversary_manager = fixed_manager(PluginConfig::default(), &anniversary_dir, anniversary);
+    assert_eq!(
+        anniversary_manager.tick(),
+        TickAction::SeasonalConsole {
+            message: "Minecraft Anniversary in 30 days!".to_string()
+        }
+    );
+
+    let new_year_dir = tempdir().unwrap();
+    let new_year = Tz::UTC.with_ymd_and_hms(2026, 12, 31, 23, 59, 55).unwrap();
+    let new_year_manager = fixed_manager(PluginConfig::default(), &new_year_dir, new_year);
+    assert_eq!(
+        new_year_manager.tick(),
+        TickAction::SeasonalCountdown {
+            seconds_remaining: 5
+        }
+    );
 }
 
 #[test]
@@ -690,6 +856,16 @@ fn test_updater_is_newer_version() {
     assert!(!is_newer_version("1.6.7", "1.6.6"));
     assert!(!is_newer_version("2.0.0", "1.6.7"));
     assert!(!is_newer_version("1.7.0", "1.6.7"));
+}
+
+#[test]
+fn test_updater_latest_modrinth_version() {
+    use redstonereboot_pumpkin::updater::latest_modrinth_version;
+
+    let json =
+        r#"[{"version_number":"1.6.6"},{"version_number":"1.6.8"},{"version_number":"1.6.7"}]"#;
+    assert_eq!(latest_modrinth_version(json), Some("1.6.8".to_string()));
+    assert_eq!(latest_modrinth_version("[]"), None);
 }
 
 #[test]
@@ -724,7 +900,9 @@ fn test_updater_parse_response_json() {
     let download = parsed.download.unwrap();
     assert_eq!(
         download.direct_url.as_deref(),
-        Some("https://github.com/DemonZ-Development/RedstoneReboot/releases/download/v1.6.8/redstonereboot_pumpkin.wasm")
+        Some(
+            "https://github.com/DemonZ-Development/RedstoneReboot/releases/download/v1.6.8/redstonereboot_pumpkin.wasm"
+        )
     );
     let changelog = parsed.changelog.unwrap();
     assert_eq!(changelog.latest.unwrap().version.as_deref(), Some("1.6.8"));

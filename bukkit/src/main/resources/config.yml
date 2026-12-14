@@ -1,9 +1,17 @@
+# RedstoneReboot configuration
+# Most settings apply instantly with: /reboot reload
+# Full guide: https://github.com/DemonZ-Development/RedstoneReboot/blob/main/wiki/Configuration.md
+
 general:
+  # Shown before command replies and announcements. You can use colour codes like §c for red.
   plugin-prefix: "§8[§cRedstone§8] §aReboot"
+  # Extra debug logging. Leave this off unless you are reporting a problem.
   debug-mode: false
+  # When true, bad values stop startup with a clear error instead of silently changing behaviour.
   strict-validation: true
 
 scheduled-restarts:
+  # Automatic restarts at the times below. Manual /reboot now still works even when this is off.
   enabled: true
   times:
     - "06:00"
@@ -13,14 +21,18 @@ scheduled-restarts:
   timezone: "Europe/London"
   days:
     - "ALL"
+  # Start the visible countdown this many seconds before each scheduled restart.
   warning-time: 300
 
 alerts:
+  # Master switch for player-facing countdown messages.
   enabled: true
+  # Countdown moments that trigger an alert. Add or remove seconds to taste.
   warning-times: [3600, 1800, 900, 600, 300, 180, 120, 60, 30, 15, 10, 5, 4, 3, 2, 1]
 
   chat:
     enabled: true
+    # Placeholders: {time} and {reason}
     format: "§8[§cRedstone§8] §eServer will restart in §c{time}§e!"
 
   title:
@@ -34,9 +46,11 @@ alerts:
 
   sound:
     enabled: true
+    # Any Bukkit sound name, for example BLOCK_NOTE_BLOCK_PLING or ENTITY_EXPERIENCE_ORB_PICKUP.
     sound-name: "BLOCK_NOTE_BLOCK_PLING"
 
 monitoring:
+  # Watches TPS and memory. Repeated bad readings can trigger an emergency restart below.
   enabled: true
   tps-threshold: 18.0
   memory-threshold: 85.0
@@ -44,6 +58,7 @@ monitoring:
   consecutive-checks: 3
 
 emergency:
+  # Last-resort restarts when the server is clearly struggling.
   enabled: true
   tps-threshold: 12.0
   memory-threshold: 95.0
@@ -51,25 +66,83 @@ emergency:
 
 permissions:
   luckperms:
+    # Use LuckPerms for permission checks when it is installed.
     integration-enabled: true
   fallback:
+    # Treat server operators as RedstoneReboot admins when no permission plugin grants access.
     use-op-as-admin: true
-    default-level: 2 # Default permission level for mod-platform commands.
-    public-permissions-enabled: true # Grant status/use/notify to all players
+    # Minimum level for mod-platform commands. Keep 2 for normal operator-friendly behaviour.
+    default-level: 2
+    # Let everyone use basic status/help commands such as /reboot status.
+    public-permissions-enabled: true
 
 placeholders:
+  # Enables %redstonereboot_...% placeholders for PlaceholderAPI.
   enabled: true
 
 integrations:
   discord:
+    # Sends restart alerts to a Discord webhook. This is for outgoing alerts, not the support invite.
     enabled: false
-    webhook-url: "" # https://discord.com/api/webhooks/... - leave empty to disable
+    webhook-url: "" # Leave empty to disable.
     username: "RedstoneReboot"
 
 advanced:
+  # Anonymous bStats usage statistics. Thank you for keeping this on, but it is fully optional.
   metrics-enabled: true
+  # Small delay before shutdown after the final alert, in ticks.
   shutdown-delay-ticks: 60
+  # Keep a backup before config migrations rewrite this file.
   backup-on-migration: true
   history-file: "logs/redstonereboot/restarts.log"
+  # Show the friendly “join our Discord” line at the end of startup. Set false for a quiet console.
+  announce-discord: true
 
-config-version: 4
+updates:
+  # auto checks demonz.org and Modrinth. Use demonz or modrinth to pick only one source.
+  source: "auto"
+  check-interval-hours: 6
+
+# Seasonal events wake up automatically about a month before each festival, every year.
+# Turn the whole system off with seasonal.enabled, or switch off just one event below.
+seasonal:
+  enabled: true
+  # Who gets the festival-day greeting: admins, all players, or nobody.
+  greeting: "admins"
+  halloween:
+    # Sep 30-Oct 31. Greeting on Oct 31.
+    enabled: true
+  valentines-day:
+    # Jan 14-Feb 14. Greeting on Feb 14.
+    enabled: true
+  april-fools:
+    # Mar 1-Apr 1. Friendly greeting only, no fake restarts.
+    enabled: true
+  minecraft-anniversary:
+    # Apr 17-May 17. Greeting on May 17.
+    enabled: true
+  summer-solstice:
+    # May 21-Jun 21. Greeting on Jun 21.
+    enabled: true
+  christmas:
+    # Nov 25-Dec 26. Daily countdown in console, plus a bell added to countdown alerts.
+    enabled: true
+    advent-messages: true
+    bell-on-countdown: true
+    # Optional console command run once on Dec 25. Leave empty unless you want festival gifts/rewards.
+    day-command: ""
+  new-year:
+    # Dec 1-Jan 1. Daily console countdown, then a final-seconds countdown on Dec 31.
+    enabled: true
+    countdown-seconds: 10
+    fireworks-for-admins: true
+    year-in-review: true
+  festival-postpone:
+    # On Dec 25 and Jan 1, the first scheduled restart is delayed instead of firing.
+    # Manual and emergency restarts are never delayed.
+    enabled: true
+    minutes: 300
+    # first = delay only the first scheduled restart that day. all = delay every scheduled restart that day.
+    apply-to: "first"
+
+config-version: 5

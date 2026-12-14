@@ -15,7 +15,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  version-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Verify release versions
+        run: |
+          expected="$(tr -d '\r\n' < version.txt)"
+          grep -Fq "String VERSION = \"$expected\"" common/src/main/java/dev/demonz/redstonereboot/common/RedstoneRebootCore.java
+          grep -Fq "version = \"$expected\"" pumpkin/Cargo.toml
+          grep -Fq "pub const VERSION: &str = \"$expected\"" pumpkin/src/commands.rs
+
   build:
+    needs: version-check
     runs-on: ubuntu-latest
 
     steps:

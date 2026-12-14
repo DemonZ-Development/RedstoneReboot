@@ -1,6 +1,6 @@
 [package]
 name = "redstonereboot-pumpkin"
-version = "1.6.7"
+version = "1.6.8"
 edition = "2024"
 authors = ["Cyrusbye720 <byecyrus@gmail.com>"]
 description = "RedstoneReboot restart and server health monitoring engine for Pumpkin MC"
@@ -10,7 +10,7 @@ license = "GPL-3.0-or-later"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-pumpkin-plugin-api = "0.2.0"
+pumpkin-plugin-api = "0.3.0"
 chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = { version = "0.10", features = ["serde"] }
 serde = { version = "1.0", features = ["derive"] }

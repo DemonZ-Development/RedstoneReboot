@@ -47,7 +47,7 @@ jobs:
 
       - name: Collect E2E JARs
         run: |
-          version=$(sed -n "s/^[[:space:]]*version = '\\([^']*\\)'.*/\\1/p" build.gradle | head -n 1)
+          version=$(tr -d '\r\n' < version.txt)
           mkdir -p build-output
           cp "bukkit/build/libs/RedstoneReboot-Bukkit-$version.jar" build-output/
           cp "folia/build/libs/RedstoneReboot-Folia-$version.jar" build-output/

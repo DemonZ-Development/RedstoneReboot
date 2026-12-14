@@ -7,6 +7,7 @@ import dev.demonz.redstonereboot.common.manager.RestartHistory;
 import dev.demonz.redstonereboot.common.manager.RestartManager;
 import dev.demonz.redstonereboot.common.manager.RestartReason;
 import dev.demonz.redstonereboot.common.platform.PlatformConfig;
+import dev.demonz.redstonereboot.common.utils.UpdateChecker;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -51,6 +52,26 @@ public class CommandProcessor {
                 + rm.getNextScheduledRestart().format(STATUS_TIME_FORMAT)
                 + " "
                 + core.getConfig().getTimezone());
+        }
+
+        if (core.getSeasonalEventManager() != null) {
+            sender.sendMessage("\u00A7d" + core.getSeasonalEventManager().getStatusLine());
+        }
+    }
+
+    public void processHoliday(CommandSender sender) {
+        if (core.getSeasonalEventManager() == null) {
+            sender.sendMessage("\u00A7eSeasonal events are not available.");
+            return;
+        }
+        sender.sendMessage("\u00A76=== Seasonal Events ===");
+        sender.sendMessage("\u00A77" + core.getSeasonalEventManager().getStatusLine());
+        if (core.getSeasonalEventManager().isChristmasBellActive()) {
+            sender.sendMessage("\u00A77Christmas bell: \u00A7factive on countdown alerts");
+        }
+        if (core.getConfig().isFestivalPostponeEnabled()) {
+            sender.sendMessage("\u00A77Festival restart grace: \u00A7f"
+                + core.getConfig().getFestivalPostponeMinutes() + " minutes");
         }
     }
 
@@ -138,6 +159,8 @@ public class CommandProcessor {
         sender.sendMessage("\u00A77/reboot info \u00A78- \u00A7fServer performance");
         sender.sendMessage("\u00A77/reboot doctor \u00A78- \u00A7fSystem diagnostics");
         sender.sendMessage("\u00A77/reboot history \u00A78- \u00A7fRecent restart events");
+        sender.sendMessage("\u00A77/reboot holiday \u00A78- \u00A7fSeasonal event status");
+        sender.sendMessage("\u00A77/reboot checkupdate \u00A78- \u00A7fCheck for updates");
         sender.sendMessage("\u00A77/reboot dump \u00A78- \u00A7fCreate diagnostic dump");
         sender.sendMessage("\u00A77/reboot now [delay] \u00A78- \u00A7fRestart now");
         sender.sendMessage("\u00A77/reboot schedule <seconds> \u00A78- \u00A7fSchedule restart");
@@ -184,6 +207,34 @@ public class CommandProcessor {
         }
     }
 
+    public void processCheckUpdate(CommandSender sender) {
+        sender.sendMessage("\u00A77Checking for updates...");
+        core.getUpdateChecker().checkForUpdates(true).whenComplete((ignored, error) ->
+            core.getScheduler().runLater(() -> {
+                if (error != null) {
+                    sender.sendMessage("\u00A7cUpdate check failed. See console for details.");
+                    return;
+                }
+                UpdateChecker checker = core.getUpdateChecker();
+                if (checker.hasUpdate()) {
+                    sender.sendMessage("\u00A7aA new version is available: \u00A7ev"
+                        + checker.getLatestVersion()
+                        + "\u00A77 (Current: \u00A7f" + RedstoneRebootCore.VERSION + "\u00A77)");
+                    if (checker.getLatestSource() != null && !checker.getLatestSource().isBlank()) {
+                        sender.sendMessage("\u00A77Source: \u00A7f" + checker.getLatestSource());
+                    }
+                    if (checker.getLatestDownloadUrl() != null && !checker.getLatestDownloadUrl().isBlank()) {
+                        sender.sendMessage("\u00A77Download: \u00A7b" + checker.getLatestDownloadUrl());
+                    }
+                } else if (checker.getLatestVersion() != null) {
+                    sender.sendMessage("\u00A7aRedstoneReboot is up to date (v"
+                        + RedstoneRebootCore.VERSION + ").");
+                } else {
+                    sender.sendMessage("\u00A7cUpdate check failed. See console for details.");
+                }
+            }, 0L));
+    }
+
     public void processDoctor(CommandSender sender) {
         sender.sendMessage("\u00A76=== RedstoneReboot Diagnostics ===");
 
@@ -226,6 +277,10 @@ public class CommandProcessor {
 
         if (rm.isLockoutActive()) {
             sender.sendMessage("\u00A7c[!] Lockout Active: New restarts suppressed.");
+        }
+
+        if (core.getSeasonalEventManager() != null) {
+            sender.sendMessage("\u00A77Seasonal: \u00A7f" + core.getSeasonalEventManager().getStatusLine());
         }
 
         core.getScheduler().runLaterAsync(() -> {

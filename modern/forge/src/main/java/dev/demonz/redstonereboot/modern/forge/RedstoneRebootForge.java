@@ -16,7 +16,7 @@ public final class RedstoneRebootForge extends ModernServerPlatform {
         ServerStartedEvent.BUS.addListener(event -> started(event.getServer()));
         ServerStoppingEvent.BUS.addListener(event -> stopping());
         PlayerEvent.PlayerLoggedInEvent.BUS.addListener(event -> {
-            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) greetHalloween(player);
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) greetSeasonalPlayer(player);
         });
     }
 }

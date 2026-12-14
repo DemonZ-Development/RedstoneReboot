@@ -2,11 +2,13 @@ plugins {
     id 'java'
 }
 
+def releaseVersion = file('version.txt').text.trim()
+
 allprojects {
     apply plugin: 'java'
-    
+
     group = 'dev.demonz.redstonereboot'
-    version = '1.6.6'
+    version = releaseVersion
 
     repositories {
         mavenCentral()

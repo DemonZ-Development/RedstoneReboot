@@ -12,16 +12,18 @@
 
 - **Plugin builds**: Java 17 minimum, or the newer Java version required by your server. These jars do not run on Java 8.
 - **Stable mods**: Java 17+ for Fabric 1.20.1 and Forge 1.20.4; Java 21+ for NeoForge 1.21.1.
-- **26.1 / 26.2 / 26.3 mod ports**: Java 25 and the artifact matching your loader and exact Minecraft version.
+- **26.1 / 26.2 / 26.3 / 26.4 mod ports**: Java 25 and the artifact matching your loader and exact Minecraft version.
 - **Building from source**: the stable build uses Java 17 and 21 toolchains; the separate `modern/` build uses Java 25 and Gradle 9.7.1.
 
 ### Does RedstoneReboot support Folia?
 
 Yes. The Bukkit build includes an automatic Folia scheduler bridge that detects Folia at runtime and switches to the region-threaded `GlobalRegionScheduler`. There is also a dedicated `RedstoneReboot-Folia` jar for explicit Folia deployments.
 
-### Why does the startup log mention Halloween?
+### Why does the startup log mention Halloween or Christmas?
 
-Version 1.6.4 adds a seasonal Easter egg that runs during October based on the server JVM's local calendar.
+Seasonal events run automatically in the configured timezone about a month before each festival: Valentine's Day from January 14-February 14, April Fools' Day from March 1-April 1, Minecraft Anniversary from April 17-May 17, Summer Solstice from May 21-June 21, Halloween from September 30-October 31, Christmas from November 25-December 26, and New Year from December 1-January 1. On December 25 and January 1, admins receive a greeting every time they join unless `seasonal.greeting` is changed.
+
+The first scheduled restart on either festival day is postponed by 5 hours by default. Manual and emergency restarts are never postponed. Set `seasonal.enabled: false` to disable all seasonal behavior.
 
 ---
 

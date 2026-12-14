@@ -21,6 +21,8 @@ All plugin permissions use the `redstonereboot.` prefix. RedstoneReboot uses Buk
 | `redstonereboot.restart.schedule` | Schedule a restart via `/reboot schedule` | `op` |
 | `redstonereboot.restart.cancel` | Cancel a pending restart via `/reboot cancel` | `op` |
 | `redstonereboot.config.reload` | Reload configuration via `/reboot reload` | `op` |
+| `redstonereboot.holiday` | View seasonal event status via `/reboot holiday` | `true` |
+| `redstonereboot.checkupdate` | Check for updates via `/reboot checkupdate` | `true` |
 | `redstonereboot.notify` | Receive restart countdown notifications | `true` |
 
 ## LuckPerms Integration

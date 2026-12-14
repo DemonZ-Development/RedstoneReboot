@@ -1,5 +1,8 @@
 package dev.demonz.redstonereboot.common.platform;
 
+import dev.demonz.redstonereboot.common.seasonal.FestivalGreetingMode;
+import dev.demonz.redstonereboot.common.seasonal.FestivalPostponeScope;
+
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -121,4 +124,70 @@ public class SimplePlatformConfig implements PlatformConfig {
     public void setDiscordWebhookUrl(String url) { this.discordWebhookUrl = url; }
     public void setDiscordUsername(String username) { this.discordUsername = username; }
     public void setRestartHistoryFile(String restartHistoryFile) { this.restartHistoryFile = restartHistoryFile; }
+
+    private volatile boolean seasonalEnabled = true;
+    private volatile FestivalGreetingMode seasonalGreetingMode = FestivalGreetingMode.ADMINS;
+    private volatile boolean halloweenEnabled = true;
+    private volatile boolean valentinesDayEnabled = true;
+    private volatile boolean aprilFoolsEnabled = true;
+    private volatile boolean minecraftAnniversaryEnabled = true;
+    private volatile boolean summerSolsticeEnabled = true;
+    private volatile boolean christmasEnabled = true;
+    private volatile boolean christmasAdventMessagesEnabled = true;
+    private volatile boolean christmasBellEnabled = true;
+    private volatile String christmasDayCommand = "";
+    private volatile boolean newYearEnabled = true;
+    private volatile int newYearCountdownSeconds = 10;
+    private volatile boolean newYearFireworksEnabled = true;
+    private volatile boolean newYearYearReviewEnabled = true;
+    private volatile boolean festivalPostponeEnabled = true;
+    private volatile int festivalPostponeMinutes = 300;
+    private volatile FestivalPostponeScope festivalPostponeScope = FestivalPostponeScope.FIRST;
+    private volatile String updateSource = "auto";
+    private volatile int updateCheckIntervalHours = 6;
+    private volatile boolean announceDiscordEnabled = true;
+
+    @Override public boolean isSeasonalEnabled() { return seasonalEnabled; }
+    @Override public FestivalGreetingMode getSeasonalGreetingMode() { return seasonalGreetingMode; }
+    @Override public boolean isHalloweenEnabled() { return halloweenEnabled; }
+    @Override public boolean isValentinesDayEnabled() { return valentinesDayEnabled; }
+    @Override public boolean isAprilFoolsEnabled() { return aprilFoolsEnabled; }
+    @Override public boolean isMinecraftAnniversaryEnabled() { return minecraftAnniversaryEnabled; }
+    @Override public boolean isSummerSolsticeEnabled() { return summerSolsticeEnabled; }
+    @Override public boolean isChristmasEnabled() { return christmasEnabled; }
+    @Override public boolean isChristmasAdventMessagesEnabled() { return christmasAdventMessagesEnabled; }
+    @Override public boolean isChristmasBellEnabled() { return christmasBellEnabled; }
+    @Override public String getChristmasDayCommand() { return christmasDayCommand; }
+    @Override public boolean isNewYearEnabled() { return newYearEnabled; }
+    @Override public int getNewYearCountdownSeconds() { return newYearCountdownSeconds; }
+    @Override public boolean isNewYearFireworksEnabled() { return newYearFireworksEnabled; }
+    @Override public boolean isNewYearYearReviewEnabled() { return newYearYearReviewEnabled; }
+    @Override public boolean isFestivalPostponeEnabled() { return festivalPostponeEnabled; }
+    @Override public int getFestivalPostponeMinutes() { return festivalPostponeMinutes; }
+    @Override public FestivalPostponeScope getFestivalPostponeScope() { return festivalPostponeScope; }
+    @Override public String getUpdateSource() { return updateSource; }
+    @Override public int getUpdateCheckIntervalHours() { return updateCheckIntervalHours; }
+    @Override public boolean isAnnounceDiscordEnabled() { return announceDiscordEnabled; }
+
+    public void setSeasonalEnabled(boolean enabled) { this.seasonalEnabled = enabled; }
+    public void setSeasonalGreetingMode(FestivalGreetingMode mode) { this.seasonalGreetingMode = mode; }
+    public void setHalloweenEnabled(boolean enabled) { this.halloweenEnabled = enabled; }
+    public void setValentinesDayEnabled(boolean enabled) { this.valentinesDayEnabled = enabled; }
+    public void setAprilFoolsEnabled(boolean enabled) { this.aprilFoolsEnabled = enabled; }
+    public void setMinecraftAnniversaryEnabled(boolean enabled) { this.minecraftAnniversaryEnabled = enabled; }
+    public void setSummerSolsticeEnabled(boolean enabled) { this.summerSolsticeEnabled = enabled; }
+    public void setChristmasEnabled(boolean enabled) { this.christmasEnabled = enabled; }
+    public void setChristmasAdventMessagesEnabled(boolean enabled) { this.christmasAdventMessagesEnabled = enabled; }
+    public void setChristmasBellEnabled(boolean enabled) { this.christmasBellEnabled = enabled; }
+    public void setChristmasDayCommand(String command) { this.christmasDayCommand = command == null ? "" : command; }
+    public void setNewYearEnabled(boolean enabled) { this.newYearEnabled = enabled; }
+    public void setNewYearCountdownSeconds(int seconds) { this.newYearCountdownSeconds = seconds; }
+    public void setNewYearFireworksEnabled(boolean enabled) { this.newYearFireworksEnabled = enabled; }
+    public void setNewYearYearReviewEnabled(boolean enabled) { this.newYearYearReviewEnabled = enabled; }
+    public void setFestivalPostponeEnabled(boolean enabled) { this.festivalPostponeEnabled = enabled; }
+    public void setFestivalPostponeMinutes(int minutes) { this.festivalPostponeMinutes = minutes; }
+    public void setFestivalPostponeScope(FestivalPostponeScope scope) { this.festivalPostponeScope = scope; }
+    public void setUpdateSource(String source) { this.updateSource = source; }
+    public void setUpdateCheckIntervalHours(int hours) { this.updateCheckIntervalHours = hours; }
+    public void setAnnounceDiscordEnabled(boolean enabled) { this.announceDiscordEnabled = enabled; }
 }

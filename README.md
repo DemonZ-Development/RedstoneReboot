@@ -6,7 +6,7 @@
 
 **A restart engine for Minecraft servers across multiple platforms**
 
-**Bukkit** · **Paper** · **Purpur** · **Folia** · **Fabric** · **Quilt** · **Forge** · **NeoForge**
+**Bukkit** · **Paper** · **Purpur** · **Folia** · **Fabric** · **Quilt** · **Forge** · **NeoForge** · **Pumpkin MC**
 
 </div>
 
@@ -59,12 +59,13 @@ Works on single Paper instances, Folia networks, and Fabric, Quilt, Forge, or Ne
 |----------|------|--------------------|--------------|-------|
 | **Bukkit / Spigot / Paper / Purpur** | Plugin | `1.9` to `26.3+` | Java 17+ / Java 25 (26.x+) | Universal plugin jar |
 | **Folia** | Plugin | `1.20+` to `26.3+` | Java 17+ / Java 25 (26.x+) | Dedicated region-threaded build |
-| **Fabric** | Mod | `1.20.1`, `26.1`, `26.2`, `26.3+` | Java 17 (1.20.1) / Java 25 (26.x+) | Requires Fabric API |
-| **Quilt** | Mod | `1.20.1`, `26.1`, `26.2`, `26.3+` | Java 17 (1.20.1) / Java 25 (26.x+) | Supported via Fabric mod build and Quilted Fabric API (QFAPI) |
-| **Forge** | Mod | `1.20.4`, `26.1`, `26.2`, `26.3+` | Java 17 (1.20.4) / Java 25 (26.x+) | Dedicated server build |
-| **NeoForge** | Mod | `1.21.1`, `26.1`, `26.2`, `26.3+` | Java 21 (1.21.1) / Java 25 (26.x+) | Dedicated server build |
+| **Fabric** | Mod | `1.20.1`, `26.1`, `26.2`, `26.3`, `26.4` | Java 17 (1.20.1) / Java 25 (26.x+) | Requires Fabric API |
+| **Quilt** | Mod | `1.20.1`, `26.1`, `26.2`, `26.3`, `26.4` | Java 17 (1.20.1) / Java 25 (26.x+) | Supported via Fabric mod build and Quilted Fabric API (QFAPI) |
+| **Forge** | Mod | `1.20.4`, `26.1`, `26.2`, `26.3`, `26.4` | Java 17 (1.20.4) / Java 25 (26.x+) | Dedicated server build |
+| **NeoForge** | Mod | `1.21.1`, `26.1`, `26.2`, `26.3`, `26.4` | Java 21 (1.21.1) / Java 25 (26.x+) | Dedicated server build; 26.4 loader is beta |
+| **Pumpkin MC** | WASM plugin | Pumpkin `0.3.0+` | WASI Component Model runtime | Native Rust plugin with seasonal events; Minecraft 26.4 plugin API |
 
-All stable and modern Minecraft 26.x mod builds (26.1, 26.2, and 26.3) are bundled directly into official [GitHub Releases](https://github.com/DemonZ-Development/RedstoneReboot/releases/latest).
+All stable and modern Minecraft 26.x mod builds (26.1, 26.2, 26.3, and 26.4) are bundled directly into official [GitHub Releases](https://github.com/DemonZ-Development/RedstoneReboot/releases/latest).
 
 ---
 
@@ -95,7 +96,7 @@ RedstoneReboot integrates with [PlaceholderAPI](https://www.spigotmc.org/resourc
 | `%redstonereboot_reason%` | `Scheduled Restart` or `None` |
 | `%redstonereboot_tps%` | `19.8` |
 | `%redstonereboot_memory%` | `62.4%` |
-| `%redstonereboot_version%` | `1.6.6` |
+| `%redstonereboot_version%` | `1.6.8` |
 | `%redstonereboot_timezone%` | `Europe/London` |
 
 ---

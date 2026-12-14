@@ -23,6 +23,6 @@ public final class RedstoneRebootNeoForge extends ModernServerPlatform {
     private void serverStarted(ServerStartedEvent event) { started(event.getServer()); }
     private void serverStopping(ServerStoppingEvent event) { stopping(); }
     private void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) greetHalloween(player);
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) greetSeasonalPlayer(player);
     }
 }
