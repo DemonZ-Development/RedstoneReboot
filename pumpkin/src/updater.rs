@@ -92,60 +92,92 @@ fn latest_modrinth_version_value(value: &serde_json::Value) -> Option<String> {
 }
 
 #[cfg(target_os = "wasi")]
-fn fetch_modrinth_latest_version() -> Result<Option<String>, String> {
-    let client = wasi_http_client::Client::new();
-    let resp = client
-        .get("https://api.modrinth.com/v2/project/redstonereboot/version")
-        .header("User-Agent", "DemonZDevelopment/RedstoneReboot-Pumpkin")
-        .connect_timeout(std::time::Duration::from_secs(5))
-        .send()
-        .map_err(|e| format!("HTTP request failed: {}", e))?;
+async fn http_get_text(url: &str) -> Result<String, String> {
+    use wasip3::http::types::{
+        ErrorCode, Headers, Method, Request, RequestOptions, Scheme, Trailers,
+    };
+    use wasip3::wit_bindgen::StreamResult;
 
-    let status = resp.status();
+    let rest = url
+        .strip_prefix("https://")
+        .ok_or_else(|| "URL must use https".to_string())?;
+    let (authority, path) = match rest.split_once('/') {
+        Some((authority, remainder)) => (authority, format!("/{}", remainder)),
+        None => (rest, "/".to_string()),
+    };
+
+    let headers = Headers::new();
+    headers
+        .append("User-Agent", b"DemonZDevelopment/RedstoneReboot-Pumpkin")
+        .map_err(|error| format!("{:?}", error))?;
+
+    let options = RequestOptions::new();
+    let _ = options.set_connect_timeout(Some(5_000_000_000u64));
+
+    let (trailers_writer, trailers_reader) =
+        wasip3::wit_future::new(|| Ok::<Option<Trailers>, ErrorCode>(None));
+    let (request, _transmission) = Request::new(headers, None, trailers_reader, Some(options));
+    request
+        .set_method(&Method::Get)
+        .map_err(|_| "Invalid HTTP method".to_string())?;
+    request
+        .set_scheme(Some(&Scheme::Https))
+        .map_err(|_| "Invalid HTTP scheme".to_string())?;
+    request
+        .set_authority(Some(authority))
+        .map_err(|_| "Invalid HTTP authority".to_string())?;
+    request
+        .set_path_with_query(Some(&path))
+        .map_err(|_| "Invalid HTTP path".to_string())?;
+    let _ = trailers_writer.write(Ok(None)).await;
+
+    let response = wasip3::http::client::send(request)
+        .await
+        .map_err(|error| format!("{:?}", error))?;
+    let status = response.get_status_code();
+
+    let (_result_writer, result_reader) = wasip3::wit_future::new(|| Ok(()));
+    let (mut stream, _trailers) =
+        wasip3::http::types::Response::consume_body(response, result_reader);
+
+    let mut body = Vec::new();
+    loop {
+        let (result, chunk) = stream.read(Vec::with_capacity(16 * 1024)).await;
+        match result {
+            StreamResult::Complete(_) => body.extend_from_slice(&chunk),
+            StreamResult::Dropped => break,
+            StreamResult::Cancelled => {
+                return Err("HTTP response stream cancelled".to_string());
+            }
+        }
+    }
+
     if status != 200 {
         return Err(format!("Server returned HTTP {}", status));
     }
-
-    let value = resp
-        .json::<serde_json::Value>()
-        .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
-    Ok(latest_modrinth_version_value(&value))
+    String::from_utf8(body).map_err(|error| format!("Invalid UTF-8 response: {}", error))
 }
 
 #[cfg(target_os = "wasi")]
-fn fetch_demonz_update(current_version: &str) -> Result<UpdateResponse, String> {
+async fn fetch_modrinth_latest_version() -> Result<Option<String>, String> {
+    let body = http_get_text("https://api.modrinth.com/v2/project/redstonereboot/version").await?;
+    Ok(latest_modrinth_version(&body))
+}
+
+#[cfg(target_os = "wasi")]
+async fn fetch_demonz_update(current_version: &str) -> Result<UpdateResponse, String> {
     let target_url = format!("{}&version={}", UPDATES_API_URL, current_version);
-    let client = wasi_http_client::Client::new();
-    let resp = client
-        .get(&target_url)
-        .header(
-            "User-Agent",
-            format!(
-                "DemonZDevelopment/RedstoneReboot-Pumpkin/{}",
-                current_version
-            ),
-        )
-        .connect_timeout(std::time::Duration::from_secs(5))
-        .send()
-        .map_err(|e| format!("HTTP request failed: {}", e))?;
-
-    let status = resp.status();
-    if status != 200 {
-        return Err(format!("Server returned HTTP {}", status));
-    }
-
-    let parsed = resp
-        .json::<UpdateResponse>()
-        .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
-
+    let body = http_get_text(&target_url).await?;
+    let parsed: UpdateResponse = serde_json::from_str(&body)
+        .map_err(|error| format!("Failed to parse JSON response: {}", error))?;
     set_cached_update(parsed.clone());
     Ok(parsed)
 }
 
 #[cfg(target_os = "wasi")]
-pub fn fetch_updates(current_version: &str) -> Result<UpdateResponse, String> {
-    let modrinth_latest = fetch_modrinth_latest_version().ok().flatten();
-    match fetch_demonz_update(current_version) {
+pub async fn fetch_updates_async(current_version: &str) -> Result<UpdateResponse, String> {
+    let modrinth_latest = fetch_modrinth_latest_version().await.ok().flatten();
+    match fetch_demonz_update(current_version).await {
         Ok(mut parsed) => {
             if let Some(latest) =
                 modrinth_latest.filter(|version| is_newer_version(&parsed.latest_version, version))
@@ -188,12 +220,13 @@ pub fn fetch_updates(current_version: &str) -> Result<UpdateResponse, String> {
 }
 
 #[cfg(not(target_os = "wasi"))]
-pub fn fetch_updates(_current_version: &str) -> Result<UpdateResponse, String> {
+pub async fn fetch_updates_async(_current_version: &str) -> Result<UpdateResponse, String> {
     Err("Update checking over WASI HTTP is only available on wasi targets".to_string())
 }
 
-pub fn check_and_log(current_version: &str) {
-    match fetch_updates(current_version) {
+pub async fn check_and_log_async(current_version: &str) {
+    let result = fetch_updates_async(current_version).await;
+    match &result {
         Ok(update) => {
             if update.has_update || is_newer_version(current_version, &update.latest_version) {
                 let direct_url = update

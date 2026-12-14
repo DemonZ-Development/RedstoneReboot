@@ -196,8 +196,22 @@ impl CommandProcessor {
     }
 
     pub fn handle_check_update(&self, sender: &mut dyn MessageSender) {
-        sender.send("§7Checking for updates from demonz.org...");
-        match crate::updater::fetch_updates(VERSION) {
+        match crate::updater::get_cached_update() {
+            Some(update) => self.handle_check_update_result(sender, &Ok(update)),
+            None => self.handle_check_update_result(
+                sender,
+                &Err("Update check has not completed yet; try again in a moment.".to_string()),
+            ),
+        }
+    }
+
+    pub fn handle_check_update_result(
+        &self,
+        sender: &mut dyn MessageSender,
+        result: &Result<crate::updater::UpdateResponse, String>,
+    ) {
+        sender.send("§7Checking for updates from demonz.org and Modrinth...");
+        match result {
             Ok(update) => {
                 if update.has_update
                     || crate::updater::is_newer_version(VERSION, &update.latest_version)

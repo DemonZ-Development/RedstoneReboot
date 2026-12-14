@@ -8,7 +8,7 @@ pub mod schedule;
 pub mod updater;
 
 use alerts::AlertFormatter;
-use commands::{CommandProcessor, MessageSender};
+use commands::{BufferSender, CommandProcessor, MessageSender};
 use config::PluginConfig;
 use history::RestartHistory;
 use manager::{RestartManager, SeasonalCelebrationKind, TickAction};
@@ -358,8 +358,12 @@ impl CommandHandler for CheckUpdateSubcommandHandler {
     ) -> Result<i32, CommandError> {
         let lock = GLOBAL_PROCESSOR.read().unwrap();
         if let Some(processor) = lock.as_ref() {
-            let mut wrapped = PumpkinSender { sender: &sender };
-            processor.handle_check_update(&mut wrapped);
+            let result = crate::updater::fetch_updates_async(commands::VERSION).await;
+            let mut buffer = BufferSender::new();
+            processor.handle_check_update_result(&mut buffer, &result);
+            for message in buffer.messages {
+                sender.send_message(TextComponent::from_legacy_string(&message));
+            }
             Ok(0)
         } else {
             Err(CommandError::CommandFailed(TextComponent::text(
@@ -426,9 +430,9 @@ impl Plugin for RedstoneRebootPlugin {
         }
 
         if config.advanced.check_updates {
-            updater::check_and_log(commands::VERSION);
+            updater::check_and_log_async(commands::VERSION).await;
             scheduler::schedule_repeating_task(864000, 864000, |_| async move {
-                updater::check_and_log(commands::VERSION);
+                updater::check_and_log_async(commands::VERSION).await;
             });
         }
 

@@ -165,15 +165,15 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: wasm32-wasip2
+          targets: wasm32-wasip3
 
       - name: Build Pumpkin WASM plugin
-        run: cargo build --manifest-path pumpkin/Cargo.toml --target wasm32-wasip2 --release
+        run: cargo build --manifest-path pumpkin/Cargo.toml --target wasm32-wasip3 --release
 
       - name: Collect Pumpkin release file
         run: |
           mkdir -p pumpkin-artifacts
-          cp target/wasm32-wasip2/release/redstonereboot_pumpkin.wasm pumpkin-artifacts/
+          cp target/wasm32-wasip3/release/redstonereboot_pumpkin.wasm pumpkin-artifacts/
 
       - name: Upload pumpkin artifact
         uses: actions/upload-artifact@v7
