@@ -6,7 +6,7 @@
 
 [SIZE=5][B]Compatibility[/B][/SIZE]
 [LIST]
-[*] [B]Paper / Purpur / Spigot[/B]: Minecraft 1.9 through 26.3+ (Java 17 minimum; Java 25 on 26.x).
+[*] [B]Paper / Purpur / Spigot[/B]: Minecraft 1.17 through 26.4 (Java 17 minimum; Java 25 on 26.x).
 [*] [B]Folia[/B]: Dedicated region-threaded build for Folia 1.20+ through 26.3+.
 [/LIST]
 [/CENTER]

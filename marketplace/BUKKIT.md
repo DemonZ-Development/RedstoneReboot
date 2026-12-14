@@ -20,7 +20,7 @@ RedstoneReboot automates server restarts to maintain consistent performance and 
 
 | Platform | Type | File Name | Supported MC |
 |---|---|---|---|
-| **Paper / Purpur / Spigot** | Plugin | `RedstoneReboot-Bukkit-<version>.jar` | 1.9 to 26.3+ |
+| **Paper / Purpur / Spigot** | Plugin | `RedstoneReboot-Bukkit-<version>.jar` | 1.17 to 26.4 |
 | **Folia** | Plugin | `RedstoneReboot-Folia-<version>.jar` | 1.20 to 26.3+ |
 
 > Mod variants for Fabric, Forge, and NeoForge are distributed separately on Modrinth and GitHub releases.

@@ -16,7 +16,7 @@ This CurseForge project distributes plugin builds for Paper, Purpur, Spigot, and
 
 | Platform | Type | File Name | Supported MC | Java Runtime |
 |---|---|---|---|---|
-| **Paper / Purpur / Spigot** | Plugin | `RedstoneReboot-Bukkit-<version>.jar` | `1.9` to `26.3+` | Java 17+ / Java 25 (26.x+) |
+| **Paper / Purpur / Spigot** | Plugin | `RedstoneReboot-Bukkit-<version>.jar` | `1.17` to `26.4` | Java 17+ / Java 25 (26.x+) |
 | **Folia** | Plugin | `RedstoneReboot-Folia-<version>.jar` | `1.20+` to `26.3+` | Java 17+ / Java 25 (26.x+) |
 
 ---

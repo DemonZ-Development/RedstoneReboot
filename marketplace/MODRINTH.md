@@ -55,7 +55,7 @@ Download the jar built for your loader:
 
 | Platform | Type | File Name | Java Version | Supported MC |
 |---|---|---|---|---|
-| **Paper / Purpur / Spigot** | Plugin | `RedstoneReboot-Bukkit-<version>.jar` | Java 17+ / Java 25 (26.x+) | 1.9 to 26.3+ |
+| **Paper / Purpur / Spigot** | Plugin | `RedstoneReboot-Bukkit-<version>.jar` | Java 17+ / Java 25 (26.x+) | 1.17 to 26.4 |
 | **Folia** | Plugin | `RedstoneReboot-Folia-<version>.jar` | Java 17+ / Java 25 (26.x+) | 1.20 to 26.3+ |
 | **Fabric** | Mod | `RedstoneReboot-Fabric-<version>.jar` | Java 17 (1.20.1) / Java 25 (26.x+) | 1.20.1, 26.1, 26.2, 26.3, 26.4 |
 | **Forge** | Mod | `RedstoneReboot-Forge-<version>.jar` | Java 17 (1.20.4) / Java 25 (26.x+) | 1.20.4, 26.1, 26.2, 26.3, 26.4 |
