@@ -569,6 +569,11 @@ fn test_backend_auto_switch_and_state() {
     let backend = BackendManager::new(&cfg.backend, data_folder.clone());
 
     assert_eq!(backend.configured_type(), BackendType::Auto);
+    if BackendManager::is_container_or_hosting_environment() {
+        assert_eq!(backend.effective_type(), BackendType::DependOnHost);
+        assert_eq!(backend.state(), BackendState::DependOnHost);
+        return;
+    }
     assert_eq!(backend.effective_type(), BackendType::LocalScript);
     assert_eq!(backend.state(), BackendState::Generated);
     assert!(data_folder.join("run.bat").exists());
