@@ -430,7 +430,9 @@ impl Plugin for RedstoneRebootPlugin {
         }
 
         if config.advanced.check_updates {
-            updater::check_and_log_async(commands::VERSION).await;
+            scheduler::schedule_delayed_task(20, |_| async move {
+                updater::check_and_log_async(commands::VERSION).await;
+            });
             scheduler::schedule_repeating_task(864000, 864000, |_| async move {
                 updater::check_and_log_async(commands::VERSION).await;
             });
