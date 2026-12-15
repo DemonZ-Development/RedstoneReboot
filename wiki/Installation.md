@@ -12,7 +12,7 @@ Use the build that matches your server platform. Do not mix Bukkit, Folia, Fabri
 
 | Platform | Artifact | Minecraft | Runtime Java |
 |----------|----------|-----------|--------------|
-| Bukkit / Spigot / Paper / Purpur and compatible forks | `RedstoneReboot-Bukkit-<version>.jar` | API `1.17+` (from 1.6.8, Minecraft below 1.17 is no longer supported); boot-tested across `1.17.1`–`26.4` | Java `17` minimum; follow the server requirement |
+| Bukkit / Spigot / Paper / Purpur and compatible forks | `RedstoneReboot-Bukkit-<version>.jar` | API `1.17+` (from 1.6.8, Minecraft below 1.17.1 is no longer supported); boot-tested across `1.17.1`–`26.4` | Java `17` minimum; follow the server requirement |
 | Folia | `RedstoneReboot-Folia-<version>.jar` | Use the dedicated artifact and verify your Folia build | Follow the server requirement; minimum Java `17` |
 | Fabric | `RedstoneReboot-Fabric-<version>.jar` | `1.20.1` | Java `17+`, Fabric API required |
 | Forge | `RedstoneReboot-Forge-<version>.jar` | `1.20.4`, Forge `49.x` | Java `17+` |

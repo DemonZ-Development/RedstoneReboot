@@ -57,7 +57,7 @@ Works on single Paper instances, Folia networks, and Fabric, Quilt, Forge, or Ne
 
 | Platform | Type | Minecraft Versions | Java Runtime | Notes |
 |----------|------|--------------------|--------------|-------|
-| **Bukkit / Spigot / Paper / Purpur** | Plugin | `1.17` to `26.4` | Java 17+ / Java 25 (26.x+) | Universal plugin jar; from 1.6.8, Minecraft below 1.17 is no longer supported |
+| **Bukkit / Spigot / Paper / Purpur** | Plugin | `1.17.1` to `26.4` | Java 17+ / Java 25 (26.x+) | Universal plugin jar; from 1.6.8, Minecraft below 1.17.1 is no longer supported |
 | **Folia** | Plugin | `1.20+` to `26.3+` | Java 17+ / Java 25 (26.x+) | Dedicated region-threaded build |
 | **Fabric** | Mod | `1.20.1`, `26.1`, `26.2`, `26.3`, `26.4` | Java 17 (1.20.1) / Java 25 (26.x+) | Requires Fabric API |
 | **Quilt** | Mod | `1.20.1`, `26.1`, `26.2`, `26.3`, `26.4` | Java 17 (1.20.1) / Java 25 (26.x+) | Supported via Fabric mod build and Quilted Fabric API (QFAPI) |

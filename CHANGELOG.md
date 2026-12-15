@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - `/reboot holiday` and `/reboot checkupdate` commands.
 
 ### Changed
-- Plugin support now starts at Minecraft 1.17 (previously documented from 1.9); the plugin jar requires a Java 17+ runtime.
+- Plugin support now starts at Minecraft 1.17.1 (previously documented from 1.9; 1.17.0 itself requires Java 16, which cannot load the plugin jar); the plugin jar requires a Java 17+ runtime.
 - Update checks now query demonz.org for the running platform in addition to Modrinth and report the newer result.
 - Release versions are read from `version.txt` across Gradle, modern ports, and Pumpkin.
 - Config versions bumped with automatic migration: Bukkit v5, mod platforms v4, Pumpkin v5.
