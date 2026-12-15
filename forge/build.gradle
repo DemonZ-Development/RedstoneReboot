@@ -36,6 +36,8 @@ jar {
     }
 }
 
+jar.finalizedBy('reobfJar')
+
 processResources {
     filesMatching('META-INF/mods.toml') {
         expand(version: project.version)
