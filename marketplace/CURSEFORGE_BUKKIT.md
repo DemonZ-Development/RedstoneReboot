@@ -1,3 +1,5 @@
+![RedstoneReboot](https://raw.githubusercontent.com/DemonZ-Development/RedstoneReboot/main/assets/banner.png)
+
 # RedstoneReboot (Bukkit Plugins)
 
 **Scheduled restarts and performance monitoring for Paper, Purpur, Spigot, and Folia servers.**
@@ -69,13 +71,17 @@ If your game host already reboots stopped servers automatically, you do not need
 | Command | Permission | Description |
 |---|---|---|
 | `/reboot` | `redstonereboot.use` | Overview and status |
-| `/reboot now [delay]` | `redstonereboot.now` | Trigger a restart countdown |
-| `/reboot schedule <seconds>` | `redstonereboot.schedule` | Schedule a future restart |
-| `/reboot cancel` | `redstonereboot.cancel` | Cancel an active countdown |
+| `/reboot now [delay]` | `redstonereboot.restart.now` | Trigger a restart countdown |
+| `/reboot schedule <seconds>` | `redstonereboot.restart.schedule` | Schedule a future restart |
+| `/reboot cancel` | `redstonereboot.restart.cancel` | Cancel an active countdown |
 | `/reboot status` | `redstonereboot.status` | Check next scheduled restart |
-| `/reboot info` | `redstonereboot.info` | Show server health metrics |
+| `/reboot info` | `redstonereboot.status` | Show server health metrics |
+| `/reboot history` | `redstonereboot.status` | View recent restarts |
+| `/reboot holiday` | `redstonereboot.holiday` | View seasonal event status |
 | `/reboot doctor` | `redstonereboot.doctor` | Run backend and environment diagnostics |
-| `/reboot reload` | `redstonereboot.reload` | Reload configuration files live |
+| `/reboot dump` | `redstonereboot.dump` | Create a diagnostic bundle |
+| `/reboot checkupdate` | `redstonereboot.checkupdate` | Check demonz.org and Modrinth for updates |
+| `/reboot reload` | `redstonereboot.config.reload` | Reload configuration files live |
 
 ---
 
