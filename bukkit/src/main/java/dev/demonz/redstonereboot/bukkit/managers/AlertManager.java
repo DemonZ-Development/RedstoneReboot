@@ -156,11 +156,13 @@ public class AlertManager {
         }
 
         for (Player player : recipients) {
-            try {
-                player.playSound(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1.0f, 0.5f);
-            } catch (Exception exception) {
-                player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_LAND, 1.0f, 0.5f);
-            }
+            plugin.runOnPlayerThread(player, onlinePlayer -> {
+                try {
+                    onlinePlayer.playSound(onlinePlayer.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1.0f, 0.5f);
+                } catch (Exception exception) {
+                    onlinePlayer.playSound(onlinePlayer.getLocation(), Sound.BLOCK_ANVIL_LAND, 1.0f, 0.5f);
+                }
+            });
         }
         try {
             dev.demonz.redstonereboot.common.api.RedstoneRebootAPI api = dev.demonz.redstonereboot.common.api.RedstoneRebootAPI.getInstance();
@@ -210,7 +212,8 @@ public class AlertManager {
             return;
         }
         for (Player player : getNotificationRecipients()) {
-            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 1.0f);
+            plugin.runOnPlayerThread(player, onlinePlayer ->
+                onlinePlayer.playSound(onlinePlayer.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 1.0f));
         }
     }
 
@@ -219,29 +222,31 @@ public class AlertManager {
             if (!permissionManager.hasAdminPermission(player)) {
                 continue;
             }
-            try {
-                player.playSound(player.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0f, 1.0f);
-                player.playSound(player.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1.0f, 1.0f);
-            } catch (Exception ignored) {
-            }
-            if (plugin.getTaskScheduler() != null && plugin.getTaskScheduler().isFolia()) {
-                continue;
-            }
-            try {
-                int offset = Math.floorMod(player.getName().hashCode(), 5) - 2;
-                Firework firework = player.getWorld().spawn(
-                    player.getLocation().add(offset, 2, offset), Firework.class);
-                FireworkMeta meta = firework.getFireworkMeta();
-                meta.addEffect(FireworkEffect.builder()
-                    .withColor(Color.RED, Color.YELLOW, Color.AQUA)
-                    .withFade(Color.WHITE)
-                    .with(FireworkEffect.Type.BALL_LARGE)
-                    .trail(true)
-                    .build());
-                meta.setPower(1);
-                firework.setFireworkMeta(meta);
-            } catch (Exception ignored) {
-            }
+            plugin.runOnPlayerThread(player, onlinePlayer -> {
+                try {
+                    onlinePlayer.playSound(onlinePlayer.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1.0f, 1.0f);
+                    onlinePlayer.playSound(onlinePlayer.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1.0f, 1.0f);
+                } catch (Exception ignored) {
+                }
+                if (plugin.getTaskScheduler() != null && plugin.getTaskScheduler().isFolia()) {
+                    return;
+                }
+                try {
+                    int offset = Math.floorMod(onlinePlayer.getName().hashCode(), 5) - 2;
+                    Firework firework = onlinePlayer.getWorld().spawn(
+                        onlinePlayer.getLocation().add(offset, 2, offset), Firework.class);
+                    FireworkMeta meta = firework.getFireworkMeta();
+                    meta.addEffect(FireworkEffect.builder()
+                        .withColor(Color.RED, Color.YELLOW, Color.AQUA)
+                        .withFade(Color.WHITE)
+                        .with(FireworkEffect.Type.BALL_LARGE)
+                        .trail(true)
+                        .build());
+                    meta.setPower(1);
+                    firework.setFireworkMeta(meta);
+                } catch (Exception ignored) {
+                }
+            });
         }
     }
 
@@ -292,7 +297,8 @@ public class AlertManager {
         try {
             Sound sound = Sound.valueOf(configManager.getSoundName());
             for (Player player : recipients) {
-                player.playSound(player.getLocation(), sound, 1.0f, 1.0f);
+                plugin.runOnPlayerThread(player, onlinePlayer ->
+                    onlinePlayer.playSound(onlinePlayer.getLocation(), sound, 1.0f, 1.0f));
             }
         } catch (IllegalArgumentException ignored) {
             if (!soundWarningLogged) {

@@ -130,22 +130,33 @@ public class RedstoneRebootPlugin extends JavaPlugin implements ServerPlatform {
         }
     }
 
+    public void runOnPlayerThread(org.bukkit.entity.Player player,
+            java.util.function.Consumer<org.bukkit.entity.Player> action) {
+        if (player == null || action == null) {
+            return;
+        }
+        if (taskScheduler == null || !taskScheduler.isFolia()) {
+            action.accept(player);
+            return;
+        }
+        try {
+            Object scheduler = player.getClass().getMethod("getScheduler").invoke(player);
+            scheduler.getClass().getMethod("run", org.bukkit.plugin.Plugin.class,
+                    java.util.function.Consumer.class, Runnable.class)
+                .invoke(scheduler, this, (java.util.function.Consumer<Object>) ignored -> {
+                    if (player.isOnline()) {
+                        action.accept(player);
+                    }
+                }, (Runnable) () -> {});
+        } catch (ReflectiveOperationException exception) {
+            getLogger().log(Level.WARNING, "Failed to schedule Folia player task", exception);
+        }
+    }
+
     @Override
     public void notifySeasonalAdmins() {
         for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {
-            if (!taskScheduler.isFolia()) {
-                greetSeasonalPlayer(player);
-                continue;
-            }
-            try {
-                Object scheduler = player.getClass().getMethod("getScheduler").invoke(player);
-                scheduler.getClass().getMethod("run", org.bukkit.plugin.Plugin.class,
-                        java.util.function.Consumer.class, Runnable.class)
-                    .invoke(scheduler, this, (java.util.function.Consumer<Object>) ignored -> greetSeasonalPlayer(player),
-                        (Runnable) () -> {});
-            } catch (ReflectiveOperationException exception) {
-                getLogger().log(Level.WARNING, "Failed to schedule seasonal player greeting", exception);
-            }
+            runOnPlayerThread(player, this::greetSeasonalPlayer);
         }
     }
 
