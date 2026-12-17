@@ -42,3 +42,4 @@ __pycache__/
 release-artifacts/
 dist/
 .tools/
+assets/source/
