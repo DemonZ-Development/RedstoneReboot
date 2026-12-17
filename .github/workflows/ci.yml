@@ -78,3 +78,39 @@ jobs:
             neoforge/build/libs/RedstoneReboot-NeoForge-*.jar
             common/build/libs/common-*.jar
           retention-days: 14
+
+  pumpkin:
+    needs: version-check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-wasip3
+
+      - name: Check formatting
+        run: cargo fmt --manifest-path pumpkin/Cargo.toml --check
+
+      - name: Run Clippy (host)
+        run: cargo clippy --manifest-path pumpkin/Cargo.toml --all-targets -- -D warnings
+
+      - name: Run Clippy (wasm32-wasip3)
+        run: cargo clippy --manifest-path pumpkin/Cargo.toml --target wasm32-wasip3 -- -D warnings
+
+      - name: Run Pumpkin tests
+        run: cargo test --manifest-path pumpkin/Cargo.toml
+
+      - name: Build Pumpkin WASM plugin
+        run: cargo build --manifest-path pumpkin/Cargo.toml --target wasm32-wasip3 --release
+
+      - name: Upload Pumpkin Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: RedstoneReboot-Pumpkin-CI-Artifact
+          path: target/wasm32-wasip3/release/redstonereboot_pumpkin.wasm
+          retention-days: 14

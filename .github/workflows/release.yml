@@ -165,7 +165,20 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
+          components: rustfmt, clippy
           targets: wasm32-wasip3
+
+      - name: Check formatting
+        run: cargo fmt --manifest-path pumpkin/Cargo.toml --check
+
+      - name: Run Clippy (host)
+        run: cargo clippy --manifest-path pumpkin/Cargo.toml --all-targets -- -D warnings
+
+      - name: Run Clippy (wasm32-wasip3)
+        run: cargo clippy --manifest-path pumpkin/Cargo.toml --target wasm32-wasip3 -- -D warnings
+
+      - name: Run Pumpkin tests
+        run: cargo test --manifest-path pumpkin/Cargo.toml
 
       - name: Build Pumpkin WASM plugin
         run: cargo build --manifest-path pumpkin/Cargo.toml --target wasm32-wasip3 --release
