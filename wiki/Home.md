@@ -29,12 +29,6 @@
 
 ## Capabilities Overview
 
-<div align="center">
-
-![RedstoneReboot Features](https://raw.githubusercontent.com/DemonZ-Development/RedstoneReboot/main/assets/features.png)
-
-</div>
-
 - Scheduled restarts with timezone and weekday rules
 - Manual and emergency restart flows
 - Countdown alerts and status commands
