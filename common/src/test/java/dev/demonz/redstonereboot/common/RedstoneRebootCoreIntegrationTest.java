@@ -43,7 +43,7 @@ class RedstoneRebootCoreIntegrationTest {
     }
 
     @Test
-    void versionIs162() {
+    void versionMatchesCurrentRelease() {
         assertEquals("1.6.8", RedstoneRebootCore.VERSION);
     }
 
