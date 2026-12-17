@@ -60,8 +60,9 @@ impl CommandProcessor {
             if b.effective_type() == crate::backend::BackendType::LocalScript
                 && b.state() != crate::backend::BackendState::Full
             {
-                sender
-                    .send("§eNotice: Start the server using run.bat to enable auto restart loops.");
+                sender.send(
+                    "§eNotice: Start the server using run.bat (Windows) or run.sh (Linux/macOS) to enable auto restart loops.",
+                );
             }
         }
 
@@ -210,7 +211,7 @@ impl CommandProcessor {
         sender: &mut dyn MessageSender,
         result: &Result<crate::updater::UpdateResponse, String>,
     ) {
-        sender.send("§7Checking for updates from demonz.org and Modrinth...");
+        sender.send("§7Checking for updates from demonz.org...");
         match result {
             Ok(update) => {
                 if update.has_update
@@ -251,7 +252,7 @@ impl CommandProcessor {
         if cfg.seasonal.enabled && cfg.seasonal.festival_postpone.enabled {
             sender.send(&format!(
                 "§7Festival restart grace: §f{} minutes",
-                cfg.seasonal.festival_postpone.minutes.max(1)
+                cfg.seasonal.festival_postpone.minutes.clamp(1, 1440)
             ));
         }
     }

@@ -72,8 +72,12 @@ fn test_config_resolve_history_path() {
 
     cfg.advanced.history_file = "logs/redstonereboot/restarts.log".to_string();
     assert_eq!(
-        cfg.resolve_history_path(data_folder),
+        cfg.resolve_history_path_with_sandbox(data_folder, false),
         PathBuf::from("logs/redstonereboot/restarts.log")
+    );
+    assert_eq!(
+        cfg.resolve_history_path_with_sandbox(data_folder, true),
+        data_folder.join("logs/redstonereboot/restarts.log")
     );
 }
 
@@ -856,21 +860,61 @@ fn test_updater_is_newer_version() {
     assert!(is_newer_version("1.6.7", "2.0.0"));
     assert!(is_newer_version("v1.6.6", "1.6.7"));
     assert!(is_newer_version("1.6.7-beta", "1.6.8"));
+    assert!(is_newer_version("1.6.8-beta.1", "1.6.8"));
+    assert!(is_newer_version("1.6.8-alpha", "1.6.8-beta"));
 
     assert!(!is_newer_version("1.6.7", "1.6.7"));
+    assert!(!is_newer_version("1.6.8", "1.6.8-beta.1"));
     assert!(!is_newer_version("1.6.7", "1.6.6"));
     assert!(!is_newer_version("2.0.0", "1.6.7"));
     assert!(!is_newer_version("1.7.0", "1.6.7"));
 }
 
 #[test]
-fn test_updater_latest_modrinth_version() {
-    use redstonereboot_pumpkin::updater::latest_modrinth_version;
+fn test_updater_redirect_url() {
+    use redstonereboot_pumpkin::updater::resolve_redirect_url;
 
-    let json =
-        r#"[{"version_number":"1.6.6"},{"version_number":"1.6.8"},{"version_number":"1.6.7"}]"#;
-    assert_eq!(latest_modrinth_version(json), Some("1.6.8".to_string()));
-    assert_eq!(latest_modrinth_version("[]"), None);
+    assert_eq!(
+        resolve_redirect_url(
+            "https://demonz.org/api/projects/redstonereboot/updates?platform=pumpkin",
+            "https://dzd-api.demonzdevelopment.workers.dev/api/projects/redstonereboot/updates?platform=pumpkin"
+        )
+        .unwrap(),
+        "https://dzd-api.demonzdevelopment.workers.dev/api/projects/redstonereboot/updates?platform=pumpkin"
+    );
+    assert_eq!(
+        resolve_redirect_url(
+            "https://demonz.org/api/projects/redstonereboot/updates",
+            "/v2/updates"
+        )
+        .unwrap(),
+        "https://demonz.org/v2/updates"
+    );
+    assert!(resolve_redirect_url("https://demonz.org/api", "http://insecure.invalid/x").is_err());
+}
+
+#[test]
+fn test_history_records_cancelled_and_executed_for_year_review() {
+    let dir = tempdir().unwrap();
+    let fixed = Tz::UTC.with_ymd_and_hms(2026, 6, 15, 12, 0, 0).unwrap();
+    let manager = fixed_manager(PluginConfig::default(), &dir, fixed);
+
+    manager.schedule_restart(10, RestartReason::Manual, "Admin");
+    assert!(manager.cancel_restart("Admin"));
+
+    manager.schedule_restart(1, RestartReason::Manual, "Admin");
+    let _ = manager.tick();
+    assert!(matches!(manager.tick(), TickAction::ExecuteShutdown { .. }));
+
+    let review = manager.history().lock().unwrap().summarize_year(2026);
+    assert!(
+        review.contains("restarts=1"),
+        "expected restarts=1 in {review}"
+    );
+    assert!(
+        review.contains("cancelled=1"),
+        "expected cancelled=1 in {review}"
+    );
 }
 
 #[test]

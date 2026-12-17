@@ -3,6 +3,8 @@ use std::sync::RwLock;
 
 pub const UPDATES_API_URL: &str =
     "https://demonz.org/api/projects/redstonereboot/updates?platform=pumpkin&channel=stable";
+#[cfg(target_arch = "wasm32")]
+const MAX_REDIRECTS: usize = 4;
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Default)]
 pub struct UpdateDownload {
@@ -46,8 +48,12 @@ pub fn set_cached_update(update: UpdateResponse) {
 }
 
 pub fn is_newer_version(current: &str, candidate: &str) -> bool {
-    let curr_nums = parse_version_numbers(current);
-    let cand_nums = parse_version_numbers(candidate);
+    let Some((curr_nums, curr_pre)) = parse_semver(current) else {
+        return false;
+    };
+    let Some((cand_nums, cand_pre)) = parse_semver(candidate) else {
+        return false;
+    };
 
     let max_len = curr_nums.len().max(cand_nums.len());
     for i in 0..max_len {
@@ -57,42 +63,67 @@ pub fn is_newer_version(current: &str, candidate: &str) -> bool {
             return cand > curr;
         }
     }
-    false
-}
 
-fn parse_version_numbers(v: &str) -> Vec<u32> {
-    let clean = v.trim().trim_start_matches(['v', 'V']);
-    let base = clean.split('-').next().unwrap_or(clean);
-    base.split('.')
-        .filter_map(|part| part.parse::<u32>().ok())
-        .collect()
-}
-
-pub fn latest_modrinth_version(json: &str) -> Option<String> {
-    let value: serde_json::Value = serde_json::from_str(json).ok()?;
-    latest_modrinth_version_value(&value)
-}
-
-fn latest_modrinth_version_value(value: &serde_json::Value) -> Option<String> {
-    let items = value.as_array()?;
-    let mut latest: Option<String> = None;
-    for item in items {
-        let Some(version) = item.get("version_number").and_then(|v| v.as_str()) else {
-            continue;
-        };
-        let is_newer = match &latest {
-            None => true,
-            Some(current_latest) => is_newer_version(current_latest, version),
-        };
-        if is_newer {
-            latest = Some(version.to_string());
-        }
+    match (curr_pre, cand_pre) {
+        (Some(_), None) => true,
+        (None, Some(_)) => false,
+        (Some(curr_tag), Some(cand_tag)) => cand_tag > curr_tag,
+        (None, None) => false,
     }
-    latest
+}
+
+fn parse_semver(v: &str) -> Option<(Vec<u32>, Option<String>)> {
+    let clean = v.trim().trim_start_matches(['v', 'V']);
+    if clean.is_empty() {
+        return None;
+    }
+    let without_build = clean.split('+').next().unwrap_or(clean);
+    let (base, pre) = match without_build.split_once('-') {
+        Some((b, p)) => (
+            b,
+            if p.trim().is_empty() {
+                None
+            } else {
+                Some(p.trim().to_ascii_lowercase())
+            },
+        ),
+        None => (without_build, None),
+    };
+
+    let mut nums = Vec::new();
+    for part in base.split('.') {
+        nums.push(part.parse::<u32>().ok()?);
+    }
+    if nums.is_empty() {
+        return None;
+    }
+    Some((nums, pre))
+}
+
+pub fn resolve_redirect_url(current_url: &str, location: &str) -> Result<String, String> {
+    let trimmed = location.trim();
+    if trimmed.is_empty() {
+        return Err("Empty redirect location".to_string());
+    }
+    if trimmed.starts_with("https://") {
+        return Ok(trimmed.to_string());
+    }
+    if trimmed.starts_with("http://") {
+        return Err("Redirect target must use https".to_string());
+    }
+    let rest = current_url
+        .strip_prefix("https://")
+        .ok_or_else(|| "Current URL must use https".to_string())?;
+    let authority = rest.split('/').next().unwrap_or(rest);
+    if trimmed.starts_with('/') {
+        Ok(format!("https://{}{}", authority, trimmed))
+    } else {
+        Ok(format!("https://{}/{}", authority, trimmed))
+    }
 }
 
 #[cfg(target_os = "wasi")]
-async fn http_get_text(url: &str) -> Result<String, String> {
+async fn http_get_once(url: &str) -> Result<(u16, Option<String>, String), String> {
     use wasip3::http::types::{
         ErrorCode, Headers, Method, Request, RequestOptions, Scheme, Trailers,
     };
@@ -117,6 +148,7 @@ async fn http_get_text(url: &str) -> Result<String, String> {
     let (trailers_writer, trailers_reader) =
         wasip3::wit_future::new(|| Ok::<Option<Trailers>, ErrorCode>(None));
     let (request, _transmission) = Request::new(headers, None, trailers_reader, Some(options));
+    drop(trailers_writer);
     request
         .set_method(&Method::Get)
         .map_err(|_| "Invalid HTTP method".to_string())?;
@@ -129,15 +161,20 @@ async fn http_get_text(url: &str) -> Result<String, String> {
     request
         .set_path_with_query(Some(&path))
         .map_err(|_| "Invalid HTTP path".to_string())?;
-    let _ = trailers_writer.write(Ok(None)).await;
 
     let response = wasip3::http::client::send(request)
         .await
         .map_err(|error| format!("{:?}", error))?;
     let status = response.get_status_code();
+    let location = response
+        .get_headers()
+        .copy_all()
+        .into_iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case("location"))
+        .and_then(|(_, val)| String::from_utf8(val).ok());
 
-    let (_result_writer, result_reader) = wasip3::wit_future::new(|| Ok(()));
-    let (mut stream, _trailers) =
+    let (result_writer, result_reader) = wasip3::wit_future::new(|| Ok(()));
+    let (mut stream, trailers) =
         wasip3::http::types::Response::consume_body(response, result_reader);
 
     let mut body = Vec::new();
@@ -151,72 +188,43 @@ async fn http_get_text(url: &str) -> Result<String, String> {
             }
         }
     }
+    let _ = trailers.await;
+    drop(result_writer);
 
-    if status != 200 {
-        return Err(format!("Server returned HTTP {}", status));
+    let text =
+        String::from_utf8(body).map_err(|error| format!("Invalid UTF-8 response: {}", error))?;
+    Ok((status, location, text))
+}
+
+#[cfg(target_os = "wasi")]
+async fn http_get_text(url: &str) -> Result<String, String> {
+    let mut current_url = url.to_string();
+    for _ in 0..=MAX_REDIRECTS {
+        let (status, location, body) = http_get_once(&current_url).await?;
+        if matches!(status, 301 | 302 | 303 | 307 | 308) {
+            let next_location = location
+                .ok_or_else(|| format!("Redirect HTTP {} missing Location header", status))?;
+            current_url = resolve_redirect_url(&current_url, &next_location)?;
+            continue;
+        }
+        if status != 200 {
+            return Err(format!("Server returned HTTP {}", status));
+        }
+        return Ok(body);
     }
-    String::from_utf8(body).map_err(|error| format!("Invalid UTF-8 response: {}", error))
-}
-
-#[cfg(target_os = "wasi")]
-async fn fetch_modrinth_latest_version() -> Result<Option<String>, String> {
-    let body = http_get_text("https://api.modrinth.com/v2/project/redstonereboot/version").await?;
-    Ok(latest_modrinth_version(&body))
-}
-
-#[cfg(target_os = "wasi")]
-async fn fetch_demonz_update(current_version: &str) -> Result<UpdateResponse, String> {
-    let target_url = format!("{}&version={}", UPDATES_API_URL, current_version);
-    let body = http_get_text(&target_url).await?;
-    let parsed: UpdateResponse = serde_json::from_str(&body)
-        .map_err(|error| format!("Failed to parse JSON response: {}", error))?;
-    set_cached_update(parsed.clone());
-    Ok(parsed)
+    Err("Too many HTTP redirects".to_string())
 }
 
 #[cfg(target_os = "wasi")]
 pub async fn fetch_updates_async(current_version: &str) -> Result<UpdateResponse, String> {
-    let modrinth_latest = fetch_modrinth_latest_version().await.ok().flatten();
-    match fetch_demonz_update(current_version).await {
-        Ok(mut parsed) => {
-            if let Some(latest) =
-                modrinth_latest.filter(|version| is_newer_version(&parsed.latest_version, version))
-            {
-                parsed.latest_version = latest;
-                parsed.has_update = true;
-                parsed.download = Some(UpdateDownload {
-                    url: Some("https://modrinth.com/mod/redstonereboot".to_string()),
-                    direct_url: None,
-                    file_name: None,
-                });
-            }
-            set_cached_update(parsed.clone());
-            Ok(parsed)
-        }
-        Err(error) => {
-            if let Some(latest) =
-                modrinth_latest.filter(|version| is_newer_version(current_version, version))
-            {
-                let parsed = UpdateResponse {
-                    current_version: Some(current_version.to_string()),
-                    latest_version: latest,
-                    has_update: true,
-                    update_type: None,
-                    platform: Some("pumpkin".to_string()),
-                    download: Some(UpdateDownload {
-                        url: Some("https://modrinth.com/mod/redstonereboot".to_string()),
-                        direct_url: None,
-                        file_name: None,
-                    }),
-                    changelog: None,
-                };
-                set_cached_update(parsed.clone());
-                Ok(parsed)
-            } else {
-                Err(error)
-            }
-        }
-    }
+    let target_url = format!("{}&current_version={}", UPDATES_API_URL, current_version);
+    let body = http_get_text(&target_url).await?;
+    let mut parsed = serde_json::from_str::<UpdateResponse>(&body)
+        .map_err(|error| format!("Failed to parse JSON response: {}", error))?;
+    parsed.has_update =
+        parsed.has_update || is_newer_version(current_version, &parsed.latest_version);
+    set_cached_update(parsed.clone());
+    Ok(parsed)
 }
 
 #[cfg(not(target_os = "wasi"))]

@@ -310,7 +310,7 @@ impl RestartManager {
             .history
             .lock()
             .unwrap()
-            .record("CANCEL", "Cancelled", cancelled_by);
+            .record("CANCELLED", "Cancelled", cancelled_by);
 
         true
     }
@@ -336,6 +336,12 @@ impl RestartManager {
                 state.is_in_progress = false;
                 state.seconds_remaining = -1;
                 state.festival_postponed_restart = false;
+                let _ = self.history.lock().unwrap().record_at(
+                    now_utc,
+                    "EXECUTED",
+                    reason.display_name(),
+                    &initiator,
+                );
                 return TickAction::ExecuteShutdown { reason, initiator };
             }
 
@@ -408,6 +414,12 @@ impl RestartManager {
                     state.is_in_progress = false;
                     state.seconds_remaining = -1;
                     state.festival_postponed_restart = false;
+                    let _ = self.history.lock().unwrap().record_at(
+                        now_utc,
+                        "EXECUTED",
+                        RestartReason::Scheduled.display_name(),
+                        "Scheduled System",
+                    );
                     return TickAction::ExecuteShutdown {
                         reason: RestartReason::Scheduled,
                         initiator: "Scheduled System".to_string(),
@@ -450,8 +462,10 @@ impl RestartManager {
 
     pub fn reload(&self, new_config: PluginConfig) {
         let data_folder = self.backend.read().unwrap().data_folder().to_path_buf();
+        let history_path = new_config.resolve_history_path(&data_folder);
         let new_backend = BackendManager::new(&new_config.backend, data_folder);
         *self.backend.write().unwrap() = new_backend;
+        self.history.lock().unwrap().set_log_file(history_path);
         {
             let mut cfg_lock = self.config.write().unwrap();
             *cfg_lock = new_config;
@@ -747,7 +761,7 @@ impl RestartManager {
             return None;
         }
 
-        let delay_minutes = cfg.seasonal.festival_postpone.minutes.max(1);
+        let delay_minutes = cfg.seasonal.festival_postpone.minutes.clamp(1, 1440);
         state.is_in_progress = true;
         state.seconds_remaining = (delay_minutes * 60) as i64;
         state.current_reason = RestartReason::Scheduled;

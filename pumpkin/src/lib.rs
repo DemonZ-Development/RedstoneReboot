@@ -31,6 +31,18 @@ use std::sync::{Arc, RwLock};
 static GLOBAL_PROCESSOR: RwLock<Option<Arc<CommandProcessor>>> = RwLock::new(None);
 static GLOBAL_MANAGER: RwLock<Option<Arc<RestartManager>>> = RwLock::new(None);
 
+fn get_processor() -> Result<Arc<CommandProcessor>, CommandError> {
+    let lock = GLOBAL_PROCESSOR.read().unwrap();
+    lock.as_ref().map(Arc::clone).ok_or_else(|| {
+        CommandError::CommandFailed(TextComponent::text("RedstoneReboot engine not initialized"))
+    })
+}
+
+fn get_manager() -> Option<Arc<RestartManager>> {
+    let lock = GLOBAL_MANAGER.read().unwrap();
+    lock.as_ref().map(Arc::clone)
+}
+
 struct PumpkinSender<'a> {
     sender: &'a pumpkin_plugin_api::command::CommandSender,
 }
@@ -254,10 +266,7 @@ impl EventHandler<PlayerJoinEvent> for SeasonalJoinHandler {
         let Ok(join) = event.get() else {
             return;
         };
-        let manager = {
-            let lock = GLOBAL_MANAGER.read().unwrap();
-            lock.as_ref().map(Arc::clone)
-        };
+        let manager = get_manager();
         if let Some(manager) = manager {
             let player = &join.player;
             let admin = is_pumpkin_admin(player).await;
@@ -301,7 +310,7 @@ fn print_update_changelog_if_needed(data_folder: &Path) {
         "- Seasonal events all year: Valentine's Day, April Fools' Day, Minecraft Anniversary, Summer Solstice, Halloween, Christmas, and New Year.",
         "- Christmas bell chime added to countdown alerts, plus a festival restart grace on December 25 and January 1.",
         "- New Year countdown, admin fireworks, and a year-in-review summary.",
-        "- Update checks now use demonz.org for your exact platform alongside Modrinth.",
+        "- Pumpkin update checks query compatible releases directly from demonz.org.",
         "- /reboot holiday and /reboot checkupdate commands.",
         "Full details: https://demonz.org/projects/redstonereboot",
         "==========================================",
@@ -356,20 +365,14 @@ impl CommandHandler for CheckUpdateSubcommandHandler {
         _server: Server,
         _args: ConsumedArgs,
     ) -> Result<i32, CommandError> {
-        let lock = GLOBAL_PROCESSOR.read().unwrap();
-        if let Some(processor) = lock.as_ref() {
-            let result = crate::updater::fetch_updates_async(commands::VERSION).await;
-            let mut buffer = BufferSender::new();
-            processor.handle_check_update_result(&mut buffer, &result);
-            for message in buffer.messages {
-                sender.send_message(TextComponent::from_legacy_string(&message));
-            }
-            Ok(0)
-        } else {
-            Err(CommandError::CommandFailed(TextComponent::text(
-                "RedstoneReboot engine not initialized",
-            )))
+        let processor = get_processor()?;
+        let result = crate::updater::fetch_updates_async(commands::VERSION).await;
+        let mut buffer = BufferSender::new();
+        processor.handle_check_update_result(&mut buffer, &result);
+        for message in buffer.messages {
+            sender.send_message(TextComponent::from_legacy_string(&message));
         }
+        Ok(0)
     }
 }
 
@@ -425,15 +428,18 @@ impl Plugin for RedstoneRebootPlugin {
         {
             pumpkin_plugin_api::logging::log(
                 pumpkin_plugin_api::logging::LogLevel::Info,
-                &format!("Restart wrapper script ready at: {}/run.bat", data_dir_str),
+                &format!(
+                    "Restart wrapper scripts ready at: {}/run.bat and {}/run.sh",
+                    data_dir_str, data_dir_str
+                ),
             );
         }
 
         if config.advanced.check_updates {
-            scheduler::schedule_delayed_task(20, |_| async move {
+            scheduler::schedule_delayed_task(20, move |_| async move {
                 updater::check_and_log_async(commands::VERSION).await;
             });
-            scheduler::schedule_repeating_task(864000, 864000, |_| async move {
+            scheduler::schedule_repeating_task(6 * 3600 * 20, 6 * 3600 * 20, move |_| async move {
                 updater::check_and_log_async(commands::VERSION).await;
             });
         }

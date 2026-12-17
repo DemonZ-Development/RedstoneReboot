@@ -375,24 +375,43 @@ impl PluginConfig {
     }
 
     pub fn resolve_history_path(&self, data_folder: &Path) -> PathBuf {
+        self.resolve_history_path_with_sandbox(data_folder, cfg!(target_os = "wasi"))
+    }
+
+    pub fn resolve_history_path_with_sandbox(
+        &self,
+        data_folder: &Path,
+        sandboxed_to_data: bool,
+    ) -> PathBuf {
         let raw = self.advanced.history_file.trim();
         if raw.is_empty() {
             return data_folder.join("restarts.log");
         }
 
-        if let Some(stripped) = raw.strip_prefix("{dataFolder}/") {
-            return data_folder.join(stripped);
-        }
-        if let Some(stripped) = raw.strip_prefix("{dataFolder}\\") {
-            return data_folder.join(stripped);
-        }
-        if let Some(stripped) = raw.strip_prefix("dataFolder/") {
-            return data_folder.join(stripped);
-        }
-        if let Some(stripped) = raw.strip_prefix("dataFolder\\") {
+        if let Some(stripped) = raw
+            .strip_prefix("{dataFolder}/")
+            .or_else(|| raw.strip_prefix("{dataFolder}\\"))
+            .or_else(|| raw.strip_prefix("dataFolder/"))
+            .or_else(|| raw.strip_prefix("dataFolder\\"))
+        {
             return data_folder.join(stripped);
         }
 
-        PathBuf::from(raw)
+        let candidate = PathBuf::from(raw);
+        if sandboxed_to_data {
+            if candidate.starts_with(data_folder) {
+                return candidate;
+            }
+            let relative = raw
+                .trim_start_matches("./")
+                .trim_start_matches(".\\")
+                .trim_start_matches(['/', '\\']);
+            if relative.is_empty() {
+                return data_folder.join("restarts.log");
+            }
+            return data_folder.join(relative);
+        }
+
+        candidate
     }
 }

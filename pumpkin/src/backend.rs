@@ -120,11 +120,7 @@ impl BackendManager {
             }
         }
 
-        if Path::new("/.dockerenv").exists() || Path::new("/run/.containerenv").exists() {
-            return true;
-        }
-
-        false
+        Path::new("/.dockerenv").exists() || Path::new("/run/.containerenv").exists()
     }
 
     pub fn is_wrapper_active(data_folder: &Path) -> bool {
