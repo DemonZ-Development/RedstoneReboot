@@ -55,7 +55,7 @@ Download the jar built for your loader:
 
 | Platform | Type | File Name | Java Version | Supported MC |
 |---|---|---|---|---|
-| **Paper / Purpur / Spigot** | Plugin | `RedstoneReboot-Bukkit-<version>.jar` | Java 17+ / Java 25 (26.x+) | 1.17 to 26.4 |
+| **Paper / Purpur / Spigot** | Plugin | `RedstoneReboot-Bukkit-<version>.jar` | Java 17+ / Java 25 (26.x+) | 1.17.1 to 26.4 |
 | **Folia** | Plugin | `RedstoneReboot-Folia-<version>.jar` | Java 17+ / Java 25 (26.x+) | 1.20 to 26.3+ |
 | **Fabric** | Mod | `RedstoneReboot-Fabric-<version>.jar` | Java 17 (1.20.1) / Java 25 (26.x+) | 1.20.1, 26.1, 26.2, 26.3, 26.4 |
 | **Forge** | Mod | `RedstoneReboot-Forge-<version>.jar` | Java 17 (1.20.4) / Java 25 (26.x+) | 1.20.4, 26.1, 26.2, 26.3, 26.4 |
@@ -84,13 +84,16 @@ Download the jar built for your loader:
 | Command | Permission | Description |
 |---|---|---|
 | `/reboot` | `redstonereboot.use` | View current status and command overview |
-| `/reboot now [seconds]` | `redstonereboot.now` | Trigger a restart countdown immediately |
-| `/reboot schedule <seconds>` | `redstonereboot.schedule` | Schedule a restart after a set delay |
-| `/reboot cancel` | `redstonereboot.cancel` | Cancel an active countdown |
+| `/reboot now [seconds]` | `redstonereboot.restart.now` | Trigger a restart countdown immediately |
+| `/reboot schedule <seconds>` | `redstonereboot.restart.schedule` | Schedule a restart after a set delay |
+| `/reboot cancel` | `redstonereboot.restart.cancel` | Cancel an active countdown |
 | `/reboot status` | `redstonereboot.status` | Display the next scheduled restart time |
-| `/reboot info` | `redstonereboot.info` | Display live TPS, memory, and uptime |
+| `/reboot info` | `redstonereboot.status` | Display live TPS, memory, and uptime |
 | `/reboot doctor` | `redstonereboot.doctor` | Run backend and environment diagnostics |
-| `/reboot reload` | `redstonereboot.reload` | Reload configuration files live |
+| `/reboot dump` | `redstonereboot.dump` | Create a diagnostic bundle |
+| `/reboot holiday` | `redstonereboot.holiday` | View active seasonal event status |
+| `/reboot checkupdate` | `redstonereboot.checkupdate` | Check demonz.org and Modrinth for updates |
+| `/reboot reload` | `redstonereboot.config.reload` | Reload configuration files live |
 
 ---
 
@@ -104,7 +107,7 @@ Download the jar built for your loader:
 | `%redstonereboot_reason%` | `Scheduled Restart` | Initiator or trigger reason |
 | `%redstonereboot_tps%` | `19.8` | Current server TPS |
 | `%redstonereboot_memory%` | `62.4%` | Current RAM consumption percentage |
-| `%redstonereboot_version%` | `1.6.5` | Installed plugin version |
+| `%redstonereboot_version%` | `1.6.8` | Installed plugin version |
 | `%redstonereboot_timezone%` | `Europe/London` | Active configured timezone |
 
 ---

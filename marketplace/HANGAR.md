@@ -22,7 +22,7 @@ This Hangar project distributes plugin builds for Paper and its forks, plus a de
 
 | Platform | Type | File Name | Supported MC |
 |---|---|---|---|
-| **Paper / Purpur / Spigot** | Plugin | `RedstoneReboot-Bukkit-<version>.jar` | 1.17 to 26.4 |
+| **Paper / Purpur / Spigot** | Plugin | `RedstoneReboot-Bukkit-<version>.jar` | 1.17.1 to 26.4 |
 | **Folia** | Plugin | `RedstoneReboot-Folia-<version>.jar` | 1.20 to 26.3+ |
 
 > Mod variants for Fabric, Forge, and NeoForge are distributed on Modrinth and GitHub releases.

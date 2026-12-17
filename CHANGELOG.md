@@ -6,25 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ---
 
-## [1.6.8] — Unreleased
+## [1.6.8] - 2026-12-17
 
 ### Added
 - Minecraft 26.4 mod builds for Fabric, Forge, and NeoForge.
-- Pumpkin plugin ported to the async 0.3.0 plugin API for Pumpkin 0.3 / Minecraft 26.4, with dual-source demonz.org + Modrinth update checks.
-- Fixed yearly seasonal events for Valentine's Day, April Fools' Day, Minecraft Anniversary, Summer Solstice, Halloween, Christmas, and New Year on Bukkit/Folia, Fabric, Forge, NeoForge, modern 26.x ports, and Pumpkin.
+- Pumpkin plugin ported to the async 0.3.0 plugin API for Pumpkin 0.3 / Minecraft 26.4, with demonz.org update checks.
+- Yearly seasonal events for Valentine's Day, April Fools' Day, Minecraft Anniversary, Summer Solstice, Halloween, Christmas, and New Year across Bukkit/Folia, Fabric, Forge, NeoForge, modern 26.x ports, and Pumpkin.
 - Christmas console countdown, festival-day admin greetings on every join, and an additive bell sound during Christmas countdown alerts.
 - New Year countdown, midnight celebration, fireworks for admins, and a year-in-review console summary.
 - Festival restart grace: the first scheduled restart on December 25 or January 1 is postponed by 5 hours instead of executing.
 - `/reboot holiday` and `/reboot checkupdate` commands.
+- Rust formatting, host/WASI Clippy, integration tests, and `wasm32-wasip3` release build checks in CI workflows.
 
 ### Changed
-- Plugin support now starts at Minecraft 1.17.1 (previously documented from 1.9; 1.17.0 itself requires Java 16, which cannot load the plugin jar); the plugin jar requires a Java 17+ runtime.
-- Update checks now query demonz.org for the running platform in addition to Modrinth and report the newer result.
+- Plugin support now starts at Minecraft 1.17.1 (previously documented from 1.9; 1.17.0 requires Java 16, which cannot load the plugin jar); the plugin jar requires a Java 17+ runtime.
+- Java update checks query demonz.org (`current_version=`, following HTTPS redirects) for the running platform alongside loader-filtered Modrinth releases and report the newer stable version; Pumpkin update checks query demonz.org directly.
 - Release versions are read from `version.txt` across Gradle, modern ports, and Pumpkin.
 - Config versions bumped with automatic migration: Bukkit v5, mod platforms v4, Pumpkin v5.
 
 ### Fixed
-- Java update checks no longer treat the Pumpkin-only 1.6.7 release as a Java platform update.
+- Java update checks no longer treat the Pumpkin-only 1.6.7 release as a Java platform update and no longer fall back across unrelated Modrinth loaders.
+- Fixed WASI preview3 HTTP request trailer handling in Pumpkin so outbound `demonz.org` update checks and server shutdown never deadlock.
+- Resolved relative Pumpkin `history-file` paths inside the sandboxed plugin data directory so `restarts.log` persists across server restarts and reloads.
+- Routed player sound alerts and seasonal checks on Folia through per-player region schedulers and added missing `redstonereboot.dump`, `redstonereboot.holiday`, and `redstonereboot.checkupdate` permissions to `folia/plugin.yml`.
+- Recorded `CANCELLED` and `EXECUTED` restart history entries consistently in Pumpkin for year-in-review summaries, clamped festival postponement minutes to `1..1440`, and released global locks before async command awaits.
 
 ## [1.6.7] — 2026-10-11
 

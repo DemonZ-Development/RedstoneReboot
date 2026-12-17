@@ -17,6 +17,7 @@ All plugin permissions use the `redstonereboot.` prefix. RedstoneReboot uses Buk
 | `redstonereboot.admin` | Full administrative access | `op` |
 | `redstonereboot.status` | View restart status via `/reboot status` | `true` |
 | `redstonereboot.doctor` | Run diagnostics via `/reboot doctor` | `op` |
+| `redstonereboot.dump` | Create diagnostic dumps via `/reboot dump` | `op` |
 | `redstonereboot.restart.now` | Trigger immediate restart via `/reboot now` | `op` |
 | `redstonereboot.restart.schedule` | Schedule a restart via `/reboot schedule` | `op` |
 | `redstonereboot.restart.cancel` | Cancel a pending restart via `/reboot cancel` | `op` |

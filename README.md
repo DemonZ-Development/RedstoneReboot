@@ -60,7 +60,7 @@ Works on single Paper instances, Folia networks, and Fabric, Quilt, Forge, or Ne
 | **Bukkit / Spigot / Paper / Purpur** | Plugin | `1.17.1` to `26.4` | Java 17+ / Java 25 (26.x+) | Universal plugin jar; from 1.6.8, Minecraft below 1.17.1 is no longer supported |
 | **Folia** | Plugin | `1.20+` to `26.3+` | Java 17+ / Java 25 (26.x+) | Dedicated region-threaded build |
 | **Fabric** | Mod | `1.20.1`, `26.1`, `26.2`, `26.3`, `26.4` | Java 17 (1.20.1) / Java 25 (26.x+) | Requires Fabric API |
-| **Quilt** | Mod | `1.20.1`, `26.1`, `26.2`, `26.3`, `26.4` | Java 17 (1.20.1) / Java 25 (26.x+) | Supported via Fabric mod build and Quilted Fabric API (QFAPI) |
+| **Quilt** | Mod | `1.20.1`, `26.1`, `26.2`, `26.3` | Java 17 (1.20.1) / Java 25 (26.x+) | Supported via Fabric mod build with QFAPI (`1.20.1`) or Fabric API (`26.1`–`26.3`); `26.4` pending upstream Quilt loader metadata |
 | **Forge** | Mod | `1.20.4`, `26.1`, `26.2`, `26.3`, `26.4` | Java 17 (1.20.4) / Java 25 (26.x+) | Dedicated server build |
 | **NeoForge** | Mod | `1.21.1`, `26.1`, `26.2`, `26.3`, `26.4` | Java 21 (1.21.1) / Java 25 (26.x+) | Dedicated server build; 26.4 loader is beta |
 | **Pumpkin MC** | WASM plugin | Pumpkin `0.3.0+` | WASI Component Model runtime | Native Rust plugin with seasonal events; Minecraft 26.4 plugin API |
@@ -75,12 +75,16 @@ All stable and modern Minecraft 26.x mod builds (26.1, 26.2, 26.3, and 26.4) are
 |---------|------------|-------------|
 | `/reboot` | `redstonereboot.use` | Show plugin status and help |
 | `/reboot status` | `redstonereboot.status` | View restart schedule and countdown |
-| `/reboot info` | `redstonereboot.info` | Show server health diagnostics |
-| `/reboot now [delay]` | `redstonereboot.now` | Trigger a restart with optional countdown |
-| `/reboot schedule <seconds>` | `redstonereboot.schedule` | Schedule a future restart |
-| `/reboot cancel` | `redstonereboot.cancel` | Cancel a pending restart |
+| `/reboot info` | `redstonereboot.status` | Show server health diagnostics |
+| `/reboot now [delay]` | `redstonereboot.restart.now` | Trigger a restart with optional countdown |
+| `/reboot schedule <seconds>` | `redstonereboot.restart.schedule` | Schedule a future restart |
+| `/reboot cancel` | `redstonereboot.restart.cancel` | Cancel a pending restart |
 | `/reboot doctor` | `redstonereboot.doctor` | Run backend and environment diagnostics |
-| `/reboot reload` | `redstonereboot.reload` | Hot-reload all configuration files live |
+| `/reboot dump` | `redstonereboot.dump` | Create a diagnostic bundle |
+| `/reboot history` | `redstonereboot.status` | View recent restarts |
+| `/reboot holiday` | `redstonereboot.holiday` | View seasonal event status |
+| `/reboot checkupdate` | `redstonereboot.checkupdate` | Check demonz.org (and Modrinth for Java builds) for updates |
+| `/reboot reload` | `redstonereboot.config.reload` | Hot-reload all configuration files live |
 
 ---
 

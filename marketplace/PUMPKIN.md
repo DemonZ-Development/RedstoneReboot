@@ -8,7 +8,7 @@
 
 ## Overview
 
-RedstoneReboot schedules restarts, alerts players before downtime, and saves world data on Pumpkin servers. The plugin compiles to WebAssembly (`wasm32-wasip2`) and works with Docker containers, game control panels, and standalone machines.
+RedstoneReboot schedules restarts, alerts players before downtime, and saves world data on Pumpkin 0.3.0+ (Minecraft 26.4) servers. The plugin compiles to WebAssembly (`wasm32-wasip3`) and works with Docker containers, game control panels, and standalone machines.
 
 ***
 
@@ -20,8 +20,9 @@ RedstoneReboot schedules restarts, alerts players before downtime, and saves wor
 • Loop scripts: Generates `run.bat` and `run.sh` so your server boots after shutdown.  
 • Data safety: Saves chunks and player data before stopping Pumpkin.  
 • Marker check: Differentiates `/reboot` commands from `/stop` so manual shutdowns stay off.  
-• Commands: Manage reboots with `/reboot now`, `/reboot cancel`, `/reboot status`, `/reboot checkupdate`, and `/reboot history`.  
-• Updates: Checks demonz.org for the newest plugin releases and patch notifications.  
+• Commands: Manage reboots with `/reboot now`, `/reboot cancel`, `/reboot status`, `/reboot holiday`, `/reboot checkupdate`, `/reboot history`, and `/reboot reload`.  
+• Updates: Checks demonz.org for compatible Pumpkin releases and patch notifications.  
+• Seasonal events: Runs yearly festival greetings, Christmas countdowns, New Year celebrations, and optional first-restart postponement.  
 • Config migration: Automatically creates backups and upgrades older configurations.  
 • Logging: Writes restart timestamps and trigger reasons to `logs/redstonereboot/restarts.log`.  
 
@@ -149,8 +150,9 @@ Edit `plugins/data/RedstoneReboot/config.yml` to set restart schedules, warning 
 | `/reboot schedule <seconds>` | `redstonereboot.use` | Schedule a countdown after specified seconds |
 | `/reboot cancel` | `redstonereboot.use` | Cancel an active reboot countdown |
 | `/reboot history` | `redstonereboot.use` | View recent server restarts and reasons |
+| `/reboot holiday` | `redstonereboot.use` | View active seasonal event status |
 | `/reboot reload` | `redstonereboot.use` | Reload configuration from disk without restarting |
-| `/reboot checkupdate` | `redstonereboot.use` | Check demonz.org for the latest plugin releases |
+| `/reboot checkupdate` | `redstonereboot.use` | Check demonz.org for the latest Pumpkin releases (`/reboot update` alias) |
 | `/reboot help` | `redstonereboot.use` | Display available command syntax |
 
 ***
@@ -213,6 +215,15 @@ advanced:
   shutdown-delay-ticks: 60
   backup-on-migration: true
   check-updates: true
+  announce-discord: true
+
+seasonal:
+  enabled: true
+  greeting: "admins"
+  festival-postpone:
+    enabled: true
+    minutes: 300
+    apply-to: "first"
 
 backend:
   active-backend: "AUTO"
@@ -220,7 +231,7 @@ backend:
   script-name: "run.bat"
   lockout-duration-seconds: 300
 
-config-version: 4
+config-version: 5
 ```
 
 ***
