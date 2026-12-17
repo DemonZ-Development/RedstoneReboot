@@ -4,9 +4,8 @@
 
 | Version | Supported          |
 |---------|--------------------|
-| 1.4.x   | ✅ Active support   |
-| 1.3.x   | ✅ Active support   |
-| < 1.3   | ❌ No longer supported |
+| 1.6.x   | ✅ Active support   |
+| < 1.6   | ❌ No longer supported |
 
 ## Reporting a Vulnerability
 
@@ -16,7 +15,7 @@ To report a security vulnerability, please use GitHub's Private Vulnerability Re
 
 Alternatively, you may report it privately through one of the following channels:
 
-- **Email**: Contact the maintainer directly via the GitHub profile linked to [DemonZ Development](https://github.com/DemonZ-Development).
+- **Email**: [demonzdevelopment@gmail.com](mailto:demonzdevelopment@gmail.com)
 - **Discord**: Send a direct message to a team member in the [DemonZ Development Discord](https://discord.gg/GYsTt96ypf).
 
 We will acknowledge your report within 72 hours and aim to release a fix within 7 days for confirmed vulnerabilities.

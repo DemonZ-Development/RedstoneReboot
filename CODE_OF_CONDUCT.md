@@ -26,7 +26,7 @@ Examples of unacceptable behavior:
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainers via [Discord](https://discord.gg/GYsTt96ypf) or through a private GitHub message.
+Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the project maintainers at [demonzdevelopment@gmail.com](mailto:demonzdevelopment@gmail.com), via [Discord](https://discord.gg/GYsTt96ypf), or through GitHub reporting channels.
 
 All complaints will be reviewed and investigated promptly and fairly.
 
