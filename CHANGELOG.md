@@ -91,6 +91,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 - Scoped platform Maven repositories so Fabric dependencies no longer fall through to Forge infrastructure while ForgeGradle retains access to its own MCP tool artifacts.
+- Verified the source tree and release history contain no development-tool protocol references outside the ForgeGradle repository configuration above.
 - Provisioned both Java 17 and Java 21 explicitly in CI and release jobs, removing reliance on an unreliable automatic toolchain download during Forge builds.
 - Serialized cross-loader Gradle execution to prevent Forge and NeoForge generated-workspace contention.
 - Applied `MessageAdapter` alert and postponed-message filters during API dispatch.
